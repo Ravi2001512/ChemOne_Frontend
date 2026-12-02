@@ -274,9 +274,12 @@ const Welcome = () => {
             src="/welcome 2.jpg"
             alt="Welcome Background Mobile"
             className="block h-auto w-full object-top"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)',
+              maskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)',
+            }}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#070914]/60 via-transparent to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#070914] via-[#070914]/85 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070914]/60 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-6">
             <div className="flex w-full max-w-xs gap-3">
               <button
@@ -301,9 +304,12 @@ const Welcome = () => {
             src="/welcome.jpg"
             alt="Welcome Background Desktop"
             className="h-full w-full object-cover object-top"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+              maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+            }}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#070914]/50 via-transparent to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#070914] via-[#070914]/70 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070914]/50 via-transparent to-transparent" />
         </div>
 
         <div className="absolute inset-x-0 bottom-14 z-10 hidden flex-col items-center gap-6 md:flex">
