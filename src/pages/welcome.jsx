@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MapPin,
@@ -7,15 +7,19 @@ import {
   BookOpen,
   Award,
   GraduationCap,
-  Users,
   X,
   ZoomIn,
   Phone,
   UserCheck,
   Share2,
-  LogIn
+  LogIn,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Sparkles,
 } from 'lucide-react';
 
+/* ---------- Brand icons ---------- */
 const FacebookIcon = ({ className }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
     <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.891h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
@@ -34,9 +38,81 @@ const WhatsappIcon = ({ className }) => (
   </svg>
 );
 
+/* ---------- Scroll reveal helper ---------- */
+const Reveal = ({ children, delay = 0, className = '' }) => {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShown(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`transition-all duration-700 ease-out will-change-transform ${
+        shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
+/* ---------- Section heading ---------- */
+const SectionHeading = ({ eyebrow, title, icon: Icon }) => (
+  <div className="mb-10 md:mb-14">
+    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-300 backdrop-blur">
+      {Icon && <Icon className="h-3.5 w-3.5" />}
+      {eyebrow}
+    </div>
+    <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+      {title}
+    </h2>
+  </div>
+);
+
 const Welcome = () => {
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Close modal with Escape + lock body scroll
+  useEffect(() => {
+    if (!isImageOpen) return;
+    const onKey = (e) => e.key === 'Escape' && setIsImageOpen(false);
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [isImageOpen]);
 
   const classSchedules = [
     {
@@ -45,7 +121,8 @@ const Welcome = () => {
       day: 'Thursday',
       time: '8:30 AM - 4:30 PM',
       status: 'Ongoing',
-      color: 'from-amber-500 to-orange-600'
+      glow: 'from-amber-400 to-orange-600',
+      chip: 'text-amber-300 bg-amber-400/10 border-amber-400/20',
     },
     {
       batch: '2027 Theory',
@@ -53,7 +130,8 @@ const Welcome = () => {
       day: 'Friday',
       time: '8:30 AM - 4:00 PM',
       status: 'Ongoing',
-      color: 'from-green-500 to-emerald-600'
+      glow: 'from-green-400 to-emerald-600',
+      chip: 'text-emerald-300 bg-emerald-400/10 border-emerald-400/20',
     },
     {
       batch: '2028 Theory',
@@ -61,7 +139,8 @@ const Welcome = () => {
       day: 'Sunday',
       time: '8:30 AM - 11:30 AM',
       status: 'Ongoing',
-      color: 'from-sky-500 to-blue-600'
+      glow: 'from-sky-400 to-blue-600',
+      chip: 'text-sky-300 bg-sky-400/10 border-sky-400/20',
     },
     {
       batch: '2028 Theory',
@@ -69,320 +148,448 @@ const Welcome = () => {
       day: 'Thursday',
       time: '6:30 PM - 9:30 PM',
       status: 'Ongoing',
-      color: 'from-lime-500 to-teal-600'
+      glow: 'from-lime-400 to-teal-600',
+      chip: 'text-lime-300 bg-lime-400/10 border-lime-400/20',
     },
   ];
 
+  const socials = [
+    {
+      name: 'Facebook',
+      href: 'https://www.facebook.com/share/17meyztP1B/',
+      Icon: FacebookIcon,
+      hover: 'hover:bg-blue-600/90 hover:border-blue-400/60',
+    },
+    {
+      name: 'YouTube',
+      href: 'https://youtube.com/@ashanumayanga-l2e?si=1RnEGRMWwJV6IZ2z',
+      Icon: YoutubeIcon,
+      hover: 'hover:bg-red-600/90 hover:border-red-400/60',
+    },
+    {
+      name: 'WhatsApp',
+      href: 'https://whatsapp.com/channel/0029Vb8PUqSAYlUFmtarZD3T',
+      Icon: WhatsappIcon,
+      hover: 'hover:bg-emerald-600/90 hover:border-emerald-400/60',
+    },
+  ];
+
+  const scrollTo = (id) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   return (
-    <div className="bg-slate-900 text-white font-sans overflow-x-hidden">
-      {/* Header / Login Button */}
-      <div className="absolute top-4 right-4 md:top-8 md:right-8 z-50 group">
-        <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full blur opacity-60 group-hover:opacity-100 transition duration-500 group-hover:duration-200 animate-pulse"></div>
-        <button 
-          onClick={() => navigate('/login')}
-          className="relative flex items-center justify-center gap-2 p-3 md:px-8 md:py-2.5 bg-slate-900 text-white text-sm md:text-base font-bold rounded-full transition-all border border-white/10 hover:scale-105"
-          title="Login"
-        >
-          <LogIn className="w-5 h-5 md:hidden" />
-          <span className="hidden md:block bg-gradient-to-r from-indigo-200 via-purple-200 to-pink-200 bg-clip-text text-transparent font-extrabold tracking-wide">
-            Sign In
-          </span>
-          <div className="hidden md:block absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></div>
-          <div className="hidden md:block absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
-        </button>
+    <div className="relative min-h-screen overflow-x-hidden bg-[#070914] font-sans text-white antialiased selection:bg-indigo-500/40">
+      {/* Local keyframes */}
+      <style>{`
+        @keyframes cb-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-40px,0) scale(1.1); } }
+        @keyframes cb-float2 { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-40px,30px,0) scale(1.15); } }
+        @keyframes cb-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
+        @keyframes cb-fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes cb-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+        .cb-grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.5'/></svg>"); }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      `}</style>
+
+      {/* Ambient aurora background */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+        <div
+          className="absolute -left-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-indigo-600/25 blur-[120px]"
+          style={{ animation: 'cb-float 18s ease-in-out infinite' }}
+        />
+        <div
+          className="absolute -right-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-fuchsia-600/15 blur-[120px]"
+          style={{ animation: 'cb-float2 22s ease-in-out infinite' }}
+        />
+        <div
+          className="absolute -bottom-40 left-1/4 h-[28rem] w-[28rem] rounded-full bg-cyan-500/10 blur-[120px]"
+          style={{ animation: 'cb-float 26s ease-in-out infinite' }}
+        />
+        <div className="cb-grain absolute inset-0 opacity-[0.04] mix-blend-overlay" />
       </div>
 
-      {/* Hero Section */}
-      <section className="relative md:min-h-screen flex flex-col items-center justify-center text-center overflow-hidden bg-slate-900">
-        
-        {/* Mobile View Hero - Image in Flow */}
-        <div className="md:hidden w-full relative">
+      {/* Floating navbar */}
+      <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 md:pt-5">
+        <nav
+          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 transition-all duration-500 md:px-4 md:pl-6 ${
+            scrolled
+              ? 'border-white/10 bg-slate-900/70 shadow-[0_8px_40px_-12px_rgba(99,102,241,0.5)] backdrop-blur-xl'
+              : 'border-transparent bg-transparent'
+          }`}
+        >
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2 text-left"
+            aria-label="ChemBridge home"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-indigo-500/20 ring-1 ring-white/20">
+              <img
+                src="/logo1.png"
+                alt="ChemBridge Logo"
+                className="h-full w-full object-contain mix-blend-multiply"
+              />
+            </span>
+            <span className="text-base font-bold tracking-tight md:text-lg">
+              Chem<span className="text-indigo-300">Bridge</span>
+            </span>
+          </button>
+
+          <div className="hidden items-center gap-1 text-sm font-medium text-slate-300 md:flex">
+            {[
+              ['About', 'about'],
+              ['Results', 'results'],
+              ['Classes', 'classes'],
+              ['Contact', 'contact'],
+            ].map(([label, id]) => (
+              <button
+                key={id}
+                onClick={() => scrollTo(id)}
+                className="rounded-full px-4 py-2 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => navigate('/login')}
+            className="group relative flex items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition-transform hover:scale-[1.04] active:scale-95 md:px-6"
+            title="Login"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 w-1/3 bg-white/30 opacity-0 group-hover:opacity-100"
+              style={{ animation: 'cb-shine 1.1s ease-in-out infinite' }}
+            />
+            <LogIn className="relative h-4 w-4" />
+            <span className="relative">Sign In</span>
+          </button>
+        </nav>
+      </header>
+
+      {/* Hero */}
+      <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden md:min-h-screen">
+        {/* Mobile hero */}
+        <div className="relative w-full md:hidden">
           <img
             src="/welcome 2.jpg"
             alt="Welcome Background Mobile"
-            className="w-full h-auto block object-top"
+            className="block h-auto w-full object-top"
           />
-          {/* Gradient to blend smoothly into the next section */}
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent"></div>
-          {/* Scroll indicator for mobile positioned over the gradient */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center animate-bounce">
-            <span className="text-xs text-indigo-400/80 uppercase tracking-widest mb-1 font-bold">Scroll</span>
-            <svg className="w-5 h-5 text-indigo-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-            </svg>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#070914]/60 via-transparent to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#070914] via-[#070914]/85 to-transparent" />
+          <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-6">
+            <div className="flex w-full max-w-xs gap-3">
+              <button
+                onClick={() => scrollTo('classes')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-xl active:scale-95"
+              >
+                View Classes <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => scrollTo('contact')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold backdrop-blur active:scale-95"
+              >
+                Contact
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Desktop View Hero - Absolute Background */}
-        <div className="hidden md:block absolute inset-0 z-0">
+        {/* Desktop hero */}
+        <div className="absolute inset-0 hidden md:block">
           <img
             src="/welcome.jpg"
             alt="Welcome Background Desktop"
-            className="w-full h-full object-cover object-top"
+            className="h-full w-full object-cover object-top"
           />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-slate-900 to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#070914]/50 via-transparent to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#070914] via-[#070914]/70 to-transparent" />
         </div>
 
-        {/* Desktop Scroll indicator */}
-        <div className="hidden md:flex absolute bottom-10 left-1/2 -translate-x-1/2 flex-col items-center animate-bounce z-10">
-          <span className="text-sm text-indigo-400/80 uppercase tracking-widest mb-2 font-semibold">Scroll Down</span>
-          <svg className="w-6 h-6 text-indigo-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-          </svg>
+        <div className="absolute inset-x-0 bottom-14 z-10 hidden flex-col items-center gap-6 md:flex">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => scrollTo('classes')}
+              className="group flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-slate-900 shadow-2xl shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+            >
+              View Classes
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </button>
+            <button
+              onClick={() => scrollTo('contact')}
+              className="rounded-full border border-white/20 bg-white/10 px-7 py-3.5 text-sm font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 hover:bg-white/20"
+            >
+              Contact Us
+            </button>
+          </div>
+          <button
+            onClick={() => scrollTo('about')}
+            className="flex animate-bounce flex-col items-center text-indigo-300/80"
+            aria-label="Scroll down"
+          >
+            <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.25em]">Scroll</span>
+            <ChevronDown className="h-5 w-5" />
+          </button>
         </div>
       </section>
 
-      {/* About & Results Section */}
-      <section className="py-12 md:py-24 px-4 md:px-6 relative border-t border-white/10 bg-slate-900/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col gap-8 md:gap-12 mb-12 md:mb-16">
-            {/* Visionary Section (Left) */}
-            <div className="bg-white/5 backdrop-blur-md rounded-3xl md:rounded-[2rem] p-6 md:p-8 shadow-xl border border-white/10 transition-all hover:shadow-2xl flex flex-col justify-between">
-              <div className="flex flex-col items-center sm:flex-row sm:items-start gap-6 md:gap-8">
-                <div className="relative group shrink-0">
-                  <div className="absolute inset-0 bg-indigo-500 rounded-3xl blur-xl opacity-40 group-hover:opacity-70 transition-opacity duration-300"></div>
-                  <div className="relative w-32 h-32 md:w-44 md:h-44 rounded-3xl shadow-2xl border-4 border-indigo-500/30 group-hover:-translate-y-1 transition-transform duration-300 bg-white flex items-center justify-center p-3 md:p-4 overflow-hidden">
-                    <img
-                      src="/logo.png"
-                      alt="Founder/Instructor"
-                      className="w-full h-full object-contain"
-                    />
+      {/* About + Results (bento) */}
+      <section id="about" className="relative z-10 px-4 py-16 md:px-6 md:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionHeading eyebrow="Leading the Way" title="Learn from the Best" icon={BookOpen} />
+          </Reveal>
+
+          <div className="grid gap-6 lg:grid-cols-5">
+            {/* About card */}
+            <Reveal className="lg:col-span-3">
+              <article className="relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 shadow-2xl shadow-black/30 backdrop-blur-xl md:p-10">
+                <div aria-hidden className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl" />
+
+                <div className="relative flex flex-col items-center gap-8 sm:flex-row sm:items-start">
+                  <div className="group relative shrink-0">
+                    <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 opacity-40 blur-2xl transition-opacity duration-500 group-hover:opacity-80" />
+                    <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-3xl border border-white/20 bg-white p-3 shadow-2xl transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-2 md:h-40 md:w-40 md:p-4">
+                      <img src="/logo.png" alt="Founder/Instructor" className="h-full w-full object-contain" />
+                    </div>
                   </div>
-                </div>
-                <div className="flex-1 text-center sm:text-left">
-                  <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-500/20 text-indigo-300 rounded-full text-xs md:text-sm font-black uppercase tracking-widest mb-4 md:mb-6 border border-indigo-500/30 shadow-[0_0_15px_rgba(99,102,241,0.2)]">
-                    <BookOpen className="w-4 h-4 md:w-5 md:h-5" /> Leading the Way
-                  </div>
-                  <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold mb-4 md:mb-6 text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-200 to-indigo-400 drop-shadow-sm">
-                    Learn from the Best
-                  </h2>
-                  <div className="text-slate-200 leading-loose text-base md:text-lg lg:text-xl font-medium drop-shadow-md space-y-6 text-justify">
-                    <p>
+
+                  <div className="flex-1 space-y-5 text-center text-base leading-[1.95] text-slate-300 sm:text-left md:text-[17px]">
+                    <p className="text-lg font-medium text-white md:text-xl">
                       ChemBridge හිදී, සෑම සිසුවෙකුටම රසායන විද්‍යාව විෂයෙහි විශිෂ්ටත්වයට පත්වීමට අවශ්‍ය දැනුම, කුසලතා සහ ආත්මවිශ්වාසය වර්ධනය කරගත හැකි බව අපි විශ්වාස කරමු. රසායන විද්‍යාව යනු හුදෙක් මතක තබාගත යුතු විෂයක් නොව, අවබෝධයෙන්, තර්කානුකූලව සහ ප්‍රායෝගිකව ඉගෙන ගත යුතු විෂයයකි. එබැවින්, සෑම සිසුවෙකුගේම ඉගෙනුම් අවශ්‍යතා හඳුනාගෙන, ඔවුන්ට පහසුවෙන් විෂය කරුණු අවබෝධ කරගැනීමට සහ තම අධ්‍යාපනික ඉලක්ක සාර්ථකව ළඟා කරගැනීමට අවශ්‍ය මඟපෙන්වීම ලබාදීම අපගේ ප්‍රධාන අරමුණයි.
                     </p>
-                    <p>
+                    <p className="sm:text-justify">
                       ප්‍රවීණ මඟපෙන්වීම, අන්තර්ක්‍රියාකාරී ඉගෙනුම් අත්දැකීම්, පැහැදිලි විෂය කරුණු විවරණය සහ විභාග ඉලක්ක කරගත් අධ්‍යයන සම්පත් ඔස්සේ, රසායන විද්‍යාව පිළිබඳ ගැඹුරු අවබෝධයක් සිසුන් තුළ ගොඩනැංවීමට අපි කැපවී සිටිමු. එමෙන්ම, ආදර්ශ ප්‍රශ්න, පසුගිය විභාග ප්‍රශ්න, පුහුණු ප්‍රශ්නාවලි සහ ක්‍රමානුකූල ඇගයීම් මඟින් සිසුන්ගේ දුර්වලතා හඳුනාගෙන ඒවා වැඩිදියුණු කිරීමට ද අපි අවධානය යොමු කරමු.
                     </p>
-                    <p>
+                    <p className="sm:text-justify">
                       අපගේ අරමුණ විභාගවලදී ඉහළ ලකුණු ලබාගැනීමට සිසුන්ට උපකාර කිරීම පමණක් නොව, ස්වාධීනව සිතීමේ හැකියාව, ගැටලු විසඳීමේ කුසලතා සහ අඛණ්ඩව ඉගෙනීමට ඇති උනන්දුව ද වර්ධනය කිරීමයි. සෑම පියවරකදීම නිවැරදි මඟපෙන්වීම සහ විශ්වාසදායක ඉගෙනුම් සහාය ලබාදෙමින්, සිසුන්ගේ විෂය දැනුම, ආත්මවිශ්වාසය සහ අධ්‍යාපනික ජයග්රහණ ඉහළ නැංවීම අපගේ අරමුණ වේ.
                     </p>
-                    <p>
+                    <p className="inline-flex items-start gap-2 rounded-2xl border border-indigo-400/20 bg-indigo-500/10 px-5 py-4 text-left font-semibold text-indigo-100">
+                      <Sparkles className="mt-1.5 h-4 w-4 shrink-0 text-indigo-300" />
                       ChemBridge සමඟින්, රසායන විද්‍යාව පහසුවෙන් අවබෝධ කරගෙන, අභියෝග විශ්වාසයෙන් ජයගෙන, ඔබේ අනාගත සාර්ථකත්වය කරා පියනඟන්න.
                     </p>
                   </div>
                 </div>
-              </div>
-            </div>
+              </article>
+            </Reveal>
 
-            {/* Results Section (Right) */}
-            <div
-              className="bg-white/5 backdrop-blur-md rounded-3xl md:rounded-[2rem] p-6 md:p-8 shadow-xl border border-white/10 transition-all hover:shadow-2xl overflow-hidden relative group cursor-pointer"
-              onClick={() => setIsImageOpen(true)}
-            >
-              <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:scale-110 transition-transform duration-700">
-                <Award className="w-32 h-32" />
-              </div>
-              <div className="relative z-10 flex flex-col h-full">
-                <div className="flex items-center justify-between mb-6">
+            {/* Results card */}
+            <Reveal delay={120} className="lg:col-span-2">
+              <div
+                id="results"
+                role="button"
+                tabIndex={0}
+                onClick={() => setIsImageOpen(true)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setIsImageOpen(true)}
+                className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-amber-500/[0.10] via-white/[0.04] to-transparent p-6 shadow-2xl shadow-black/30 backdrop-blur-xl transition-all duration-500 hover:border-amber-400/30 md:p-8"
+              >
+                <Award className="pointer-events-none absolute -right-6 -top-6 h-40 w-40 text-amber-300/5 transition-transform duration-700 group-hover:scale-110 group-hover:rotate-12" />
+
+                <div className="relative mb-6 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-amber-900/30 text-amber-400 rounded-xl">
+                    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-3 text-amber-300">
                       <GraduationCap className="h-6 w-6" />
                     </div>
-                    <h2 className="text-2xl font-bold text-white">Our First Batch Results</h2>
+                    <h3 className="text-xl font-bold leading-tight md:text-2xl">Our First Batch Results</h3>
                   </div>
-                  <div className="p-2 bg-slate-800 rounded-full text-slate-500 group-hover:text-indigo-400 transition-colors">
-                    <ZoomIn className="w-5 h-5" />
-                  </div>
+                  <span className="rounded-full border border-white/10 bg-white/5 p-2.5 text-slate-400 transition-colors group-hover:border-indigo-400/40 group-hover:text-indigo-300">
+                    <ZoomIn className="h-5 w-5" />
+                  </span>
                 </div>
 
-                <div className="w-full flex flex-col items-center mt-4">
-                  <img
-                    src="/results.jpg"
-                    alt="Results Showcase"
-                    className="w-full h-auto max-w-3xl rounded-xl shadow-lg hover:scale-[1.02] transition-transform duration-700 object-contain"
-                  />
-                  <p className="text-slate-400 mt-6 font-medium text-center w-full text-sm md:text-base">A legacy of excellence.</p>
+                <div className="relative flex flex-1 flex-col items-center justify-center">
+                  <div className="overflow-hidden rounded-2xl border border-white/10 shadow-xl">
+                    <img
+                      src="/results.jpg"
+                      alt="Results Showcase"
+                      className="h-auto w-full object-contain transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <p className="mt-5 flex items-center gap-2 text-sm font-medium text-slate-400">
+                    A legacy of excellence
+                    <span className="text-slate-600">•</span>
+                    <span className="text-indigo-300">Tap to enlarge</span>
+                  </p>
                 </div>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* Class Locations & Schedules Section */}
-      <section className="py-12 md:py-16 px-4 md:px-6 border-t border-white/10 bg-slate-900 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-center sm:justify-start gap-3 sm:gap-4 mb-8 sm:mb-12">
-            <div className="h-8 sm:h-10 w-1.5 sm:w-2 bg-indigo-600 rounded-full"></div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white flex items-center gap-3">
-              <MapPin className="text-indigo-500 h-8 w-8 sm:h-10 sm:w-10" />
-              Class Locations & Schedules
-            </h2>
-          </div>
+      {/* Classes */}
+      <section id="classes" className="relative z-10 px-4 py-16 md:px-6 md:py-24">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionHeading eyebrow="Timetable" title="Class Locations & Schedules" icon={MapPin} />
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-            {classSchedules.map((schedule, idx) => (
-              <div key={idx} className="bg-white/5 backdrop-blur-md rounded-3xl p-1 shadow-lg hover:shadow-2xl transition-all duration-300 group border border-white/10 transform hover:-translate-y-1">
-                <div className={`h-2 rounded-t-2xl bg-gradient-to-r ${schedule.color}`}></div>
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-xl font-bold text-white leading-tight">
-                      {schedule.batch}
-                    </h3>
-                    <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${schedule.status === 'Ongoing'
-                      ? 'bg-emerald-900/40 text-emerald-400'
-                      : 'bg-indigo-900/40 text-indigo-400'
-                      }`}>
-                      {schedule.status}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+            {classSchedules.map((s, idx) => (
+              <Reveal key={idx} delay={idx * 90}>
+                <div className="group relative h-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all duration-500 hover:-translate-y-1.5 hover:border-white/25 hover:bg-white/[0.07]">
+                  {/* glow */}
+                  <div
+                    aria-hidden
+                    className={`absolute -right-12 -top-12 h-40 w-40 rounded-full bg-gradient-to-br ${s.glow} opacity-20 blur-3xl transition-opacity duration-500 group-hover:opacity-50`}
+                  />
+                  <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${s.glow}`} />
+
+                  <div className="relative flex items-start justify-between gap-3">
+                    <h3 className="text-xl font-bold leading-tight">{s.batch}</h3>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${s.chip}`}
+                    >
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />
+                      </span>
+                      {s.status}
                     </span>
                   </div>
 
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-3">
-                      <MapPin className="w-5 h-5 text-slate-400 mt-0.5" />
-                      <p className="text-sm font-medium text-slate-300">
-                        {schedule.location}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Calendar className="w-5 h-5 text-slate-400" />
-                      <p className="text-sm font-medium text-slate-300">
-                        Every {schedule.day}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-slate-400" />
-                      <p className="text-sm font-medium text-slate-300">
-                        {schedule.time}
-                      </p>
-                    </div>
-                  </div>
+                  <ul className="relative mt-6 space-y-3.5 text-sm text-slate-300">
+                    <li className="flex items-start gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5">
+                        <MapPin className="h-4 w-4 text-slate-400" />
+                      </span>
+                      <span className="pt-1.5 font-medium">{s.location}</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5">
+                        <Calendar className="h-4 w-4 text-slate-400" />
+                      </span>
+                      <span className="font-medium">Every {s.day}</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5">
+                        <Clock className="h-4 w-4 text-slate-400" />
+                      </span>
+                      <span className="font-medium">{s.time}</span>
+                    </li>
+                  </ul>
 
-                  <div className="mt-6 pt-6 border-t border-white/10 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-xs font-bold text-indigo-300">Join Class</span>
-                    <div className="w-8 h-8 rounded-full bg-indigo-900/30 flex items-center justify-center group-hover:bg-indigo-800/50">
-                      <Users className="w-4 h-4 text-indigo-400" />
-                    </div>
-                  </div>
+                  <button
+                    onClick={() => scrollTo('contact')}
+                    className="relative mt-6 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition-all hover:border-indigo-400/40 hover:bg-indigo-500/20"
+                  >
+                    Join Class
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </button>
                 </div>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Social Media & Contact Section */}
-      <section className="py-12 md:py-20 px-4 md:px-6 border-t border-white/10 bg-slate-950 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-3xl md:rounded-[2rem] p-6 md:p-8 shadow-2xl relative overflow-hidden border border-white/10">
-            <div className="absolute -right-10 -bottom-10 w-60 h-60 bg-indigo-500/10 rounded-full blur-2xl"></div>
+      {/* Contact */}
+      <section id="contact" className="relative z-10 px-4 pb-16 pt-10 md:px-6 md:pb-24">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-indigo-600/30 via-slate-900/80 to-fuchsia-700/20 p-6 shadow-2xl shadow-indigo-950/50 backdrop-blur-xl md:p-12">
+              <div aria-hidden className="absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-fuchsia-500/20 blur-3xl" />
+              <div aria-hidden className="absolute -left-16 -top-24 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl" />
 
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-              {/* Social Links */}
-              <div>
-                <div className="flex items-center gap-2 text-indigo-400 font-semibold mb-2">
-                  <Share2 className="w-5 h-5" />
-                  <span>Connect With Us</span>
+              <div className="relative grid grid-cols-1 items-center gap-10 md:grid-cols-2">
+                {/* Social */}
+                <div>
+                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-300">
+                    <Share2 className="h-4 w-4" /> Connect With Us
+                  </div>
+                  <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+                    Stay Updated & Join Community
+                  </h3>
+                  <p className="mt-4 max-w-md text-slate-300">
+                    Follow our social channels for regular lessons, notifications, and interactive discussions.
+                  </p>
+
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    {socials.map(({ name, href, Icon, hover }) => (
+                      <a
+                        key={name}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-5 py-3.5 text-sm font-semibold backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 ${hover}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {name}
+                      </a>
+                    ))}
+                  </div>
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-bold mb-4">Stay Updated & Join Community</h3>
-                <p className="text-slate-300 text-sm mb-6">
-                  Follow our social channels for regular lessons, notifications, and interactive discussions.
-                </p>
 
-                <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4">
-                  <a
-                    href="https://www.facebook.com/share/17meyztP1B/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md transition-all duration-300 hover:bg-blue-600 hover:text-white hover:border-blue-500"
-                  >
-                    <FacebookIcon className="w-5 h-5" />
-                    <span className="font-semibold text-sm">Facebook</span>
-                  </a>
+                {/* Direct contacts */}
+                <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-slate-950/40 p-5 backdrop-blur-xl sm:p-7">
+                  <h4 className="flex items-center gap-2 text-xl font-bold">
+                    <Phone className="h-5 w-5 text-indigo-300" /> Need Help or Information?
+                  </h4>
 
-                  <a
-                    href="https://youtube.com/@ashanumayanga-l2e?si=1RnEGRMWwJV6IZ2z"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md transition-all duration-300 hover:bg-red-600 hover:text-white hover:border-red-500"
-                  >
-                    <YoutubeIcon className="w-5 h-5" />
-                    <span className="font-semibold text-sm">YouTube</span>
-                  </a>
-
-                  <a
-                    href="https://whatsapp.com/channel/0029Vb8PUqSAYlUFmtarZD3T"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md transition-all duration-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-500"
-                  >
-                    <WhatsappIcon className="w-5 h-5" />
-                    <span className="font-semibold text-sm">WhatsApp</span>
-                  </a>
-                </div>
-              </div>
-
-              {/* Direct Contacts */}
-              <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
-                <h4 className="text-xl font-bold text-white flex items-center gap-2">
-                  <Phone className="w-5 h-5 text-indigo-400" /> Need Help or Information?
-                </h4>
-
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors gap-4">
+                  <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10 sm:flex-row sm:items-center">
                     <div>
-                      <p className="text-xs text-indigo-400 font-medium uppercase tracking-wider mb-1">Instructor</p>
-                      <p className="font-bold text-white text-lg">Ashan Sir</p>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-indigo-300">
+                        Instructor
+                      </p>
+                      <p className="text-lg font-bold">Ashan Sir</p>
                     </div>
                     <a
                       href="tel:0705520959"
-                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-colors shadow-lg"
+                      className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-5 py-3 text-sm font-semibold shadow-lg shadow-indigo-500/30 transition-transform hover:scale-[1.03] active:scale-95"
                     >
-                      <Phone className="w-4 h-4" /> 070 552 0959
+                      <Phone className="h-4 w-4" /> 070 552 0959
                     </a>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <p className="text-xs text-indigo-400 font-medium uppercase tracking-wider mb-1">Contact Admin</p>
-                        <p className="font-bold text-white text-sm">Hasintha Karunasena / Ravindu Deshan</p>
-                      </div>
-                    </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-indigo-300">
+                      Contact Admin
+                    </p>
+                    <p className="mb-4 text-sm font-bold">Hasintha Karunasena / Ravindu Deshan</p>
                     <a
                       href="tel:0740155058"
-                      className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-white/10 transition-colors shadow-lg"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-slate-800/80 py-3 text-sm font-semibold transition-colors hover:bg-slate-700"
                     >
-                      <UserCheck className="w-4 h-4 text-emerald-400" /> Call Admin: 074 015 5058
+                      <UserCheck className="h-4 w-4 text-emerald-400" /> Call Admin: 074 015 5058
                     </a>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </Reveal>
+
+          <p className="mt-10 text-center text-xs text-slate-500">
+            © {new Date().getFullYear()} ChemBridge. All rights reserved.
+          </p>
         </div>
       </section>
 
-      {/* Fullscreen Image Modal */}
+      {/* Fullscreen image modal */}
       {isImageOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-300"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
+          style={{ animation: 'cb-fade-in .25s ease-out' }}
           onClick={() => setIsImageOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Results"
         >
           <div
-            className="relative max-w-5xl w-full max-h-[90vh] flex items-center justify-center animate-in zoom-in-95 duration-300"
+            className="relative flex max-h-[90vh] w-full max-w-5xl items-center justify-center"
+            style={{ animation: 'cb-pop .3s ease-out' }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setIsImageOpen(false)}
-              className="absolute -top-4 -right-4 sm:-top-6 sm:-right-6 bg-slate-800 text-white p-2 rounded-full hover:bg-rose-500 transition-colors z-50 shadow-lg border border-slate-600 hover:border-rose-500 group"
+              className="group absolute -right-2 -top-3 z-10 rounded-full border border-white/20 bg-slate-900/90 p-2.5 text-white shadow-lg backdrop-blur transition-colors hover:border-rose-400 hover:bg-rose-500 sm:-right-5 sm:-top-5"
+              aria-label="Close"
             >
-              <X className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              <X className="h-5 w-5 transition-transform group-hover:rotate-90" />
             </button>
             <img
               src="/results.jpg"
               alt="Full Results Showcase"
-              className="w-auto h-auto max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
+              className="h-auto max-h-[85vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl ring-1 ring-white/10"
             />
           </div>
         </div>
