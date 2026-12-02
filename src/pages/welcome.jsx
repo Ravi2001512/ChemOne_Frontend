@@ -210,10 +210,10 @@ const Welcome = () => {
       {/* Floating navbar */}
       <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 md:pt-5">
         <nav
-          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 transition-all duration-500 md:px-4 md:pl-6 ${
+          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 backdrop-blur-xl transition-all duration-500 md:px-4 md:pl-5 ${
             scrolled
-              ? 'border-white/10 bg-slate-900/70 shadow-[0_8px_40px_-12px_rgba(99,102,241,0.5)] backdrop-blur-xl'
-              : 'border-transparent bg-transparent'
+              ? 'border-indigo-400/20 bg-slate-950/85 shadow-[0_12px_40px_-10px_rgba(99,102,241,0.45)]'
+              : 'border-white/10 bg-slate-950/55 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)]'
           }`}
         >
           <button
@@ -279,18 +279,18 @@ const Welcome = () => {
               maskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)',
             }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070914]/60 via-transparent to-transparent" />
-          <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-6">
-            <div className="flex w-full max-w-xs gap-3">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070914]/80 via-[#070914]/30 to-transparent" />
+          <div className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-4">
+            <div className="flex w-full max-w-xs gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-xl">
               <button
                 onClick={() => scrollTo('classes')}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-xl active:scale-95"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-white to-indigo-50 px-4 py-2.5 text-xs font-bold text-slate-900 shadow-lg active:scale-95"
               >
-                View Classes <ArrowRight className="h-4 w-4" />
+                View Classes <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => scrollTo('contact')}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold backdrop-blur active:scale-95"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 active:scale-95"
               >
                 Contact
               </button>
@@ -309,21 +309,21 @@ const Welcome = () => {
               maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
             }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070914]/50 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
         </div>
 
-        <div className="absolute inset-x-0 bottom-14 z-10 hidden flex-col items-center gap-6 md:flex">
-          <div className="flex items-center gap-4">
+        <div className="absolute inset-x-0 bottom-7 z-10 hidden flex-col items-center gap-4 md:flex">
+          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             <button
               onClick={() => scrollTo('classes')}
-              className="group flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-slate-900 shadow-2xl shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+              className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-white to-indigo-50 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
             >
               View Classes
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
             <button
               onClick={() => scrollTo('contact')}
-              className="rounded-full border border-white/20 bg-white/10 px-7 py-3.5 text-sm font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 hover:bg-white/20"
+              className="rounded-full px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/15"
             >
               Contact Us
             </button>
