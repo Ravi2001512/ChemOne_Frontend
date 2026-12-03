@@ -22,6 +22,7 @@ import {
   CalendarCheck,
   Layers,
 } from 'lucide-react';
+import ChemAtomCanvas from '../components/ChemAtomCanvas';
 
 /* ---------- Brand icons ---------- */
 const FacebookIcon = ({ className }) => (
@@ -339,7 +340,7 @@ const Welcome = () => {
             }}
           />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070914]/80 via-[#070914]/30 to-transparent" />
-          <div className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-4">
+          <div className="absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4">
             <div className="flex w-full max-w-xs gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-xl">
               <button
                 onClick={() => scrollTo('classes')}
@@ -371,7 +372,17 @@ const Welcome = () => {
           <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
         </div>
 
-        <div className="absolute inset-x-0 bottom-7 z-10 hidden flex-col items-center gap-4 md:flex">
+        {/* Interactive 3D Chemistry Atom Overlay */}
+        <div className="absolute inset-0 z-10 mix-blend-screen">
+          <ChemAtomCanvas />
+        </div>
+
+        <div className="pointer-events-none absolute bottom-8 right-8 z-20 hidden items-center gap-2 rounded-full border border-sky-400/20 bg-slate-950/55 px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-sky-200/80 backdrop-blur-md lg:flex">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+          Interactive 3D Atom • Move, Drag or Click
+        </div>
+
+        <div className="absolute inset-x-0 bottom-7 z-20 hidden flex-col items-center gap-4 md:flex">
           <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             <button
               onClick={() => scrollTo('classes')}
