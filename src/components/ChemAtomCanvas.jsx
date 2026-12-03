@@ -102,7 +102,7 @@ function rotatePoint([x, y, z], rx, ry, rz = 0) {
  * Interactive 3D Chemistry Molecular Lattice & Electron Orbital Canvas.
  * Reacts to pointer movement, drag-to-spin, and click-to-excite quantum pulses.
  */
-const ChemAtomCanvas = ({ className = '', desktopCenter = { x: 0.14, y: 0.16 }, mobileCenter = { x: 0.82, y: 0.14 } }) => {
+const ChemAtomCanvas = ({ className = '', desktopCenter = { x: 0.14, y: 0.16 }, mobileCenter = { x: 0.82, y: 0.14 }, mobileScale = 1, desktopScale = 1 }) => {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -254,8 +254,8 @@ const ChemAtomCanvas = ({ className = '', desktopCenter = { x: 0.14, y: 0.16 }, 
       const minDim = Math.min(width, height);
       const isMobile = width < 768;
       const baseRadius = isMobile
-        ? Math.max(34, Math.min(width * 0.10, minDim * 0.12, 54))
-        : Math.max(54, Math.min(minDim * 0.11, 88));
+        ? Math.max(34, Math.min(width * 0.10, minDim * 0.12, 54)) * mobileScale
+        : Math.max(54, Math.min(minDim * 0.11, 88)) * desktopScale;
       const cx = width * (isMobile ? mobileCenter.x : desktopCenter.x);
       const cy = height * (isMobile ? mobileCenter.y : desktopCenter.y);
       const fov = baseRadius * 4.5;

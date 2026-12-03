@@ -327,7 +327,7 @@ const Welcome = () => {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden md:min-h-screen">
+      <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden">
         {/* Mobile hero */}
         <div className="relative w-full md:hidden">
           <img
@@ -359,48 +359,55 @@ const Welcome = () => {
         </div>
 
         {/* Desktop hero */}
-        <div className="absolute inset-0 hidden md:block">
-          <img
-            src="/welcome.jpg"
-            alt="Welcome Background Desktop"
-            className="h-full w-full object-cover object-top"
-            style={{
-              WebkitMaskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
-              maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
-            }}
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
-        </div>
+        <div className="relative hidden w-full md:block md:min-h-screen">
+          <div className="absolute inset-0">
+            <img
+              src="/welcome.jpg"
+              alt="Welcome Background Desktop"
+              className="h-full w-full object-cover object-top"
+              style={{
+                WebkitMaskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+                maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+              }}
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
+          </div>
 
-        {/* Interactive 3D Chemistry Atom Overlay */}
-        <div className="absolute inset-0 z-10 mix-blend-screen">
-          <ChemAtomCanvas />
-        </div>
-
-        <div className="absolute inset-x-0 bottom-7 z-20 hidden flex-col items-center gap-4 md:flex">
-          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+          <div className="absolute inset-x-0 bottom-7 z-20 flex flex-col items-center gap-4">
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+              <button
+                onClick={() => scrollTo('classes')}
+                className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-white to-indigo-50 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+              >
+                View Classes
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </button>
+              <button
+                onClick={() => scrollTo('contact')}
+                className="rounded-full px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/15"
+              >
+                Contact Us
+              </button>
+            </div>
             <button
-              onClick={() => scrollTo('classes')}
-              className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-white to-indigo-50 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+              onClick={() => scrollTo('about')}
+              className="flex animate-bounce flex-col items-center text-indigo-300/80"
+              aria-label="Scroll down"
             >
-              View Classes
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
-            <button
-              onClick={() => scrollTo('contact')}
-              className="rounded-full px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/15"
-            >
-              Contact Us
+              <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.25em]">Scroll</span>
+              <ChevronDown className="h-5 w-5" />
             </button>
           </div>
-          <button
-            onClick={() => scrollTo('about')}
-            className="flex animate-bounce flex-col items-center text-indigo-300/80"
-            aria-label="Scroll down"
-          >
-            <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.25em]">Scroll</span>
-            <ChevronDown className="h-5 w-5" />
-          </button>
+        </div>
+
+        {/* Interactive 3D Chemistry Atom (under View Classes & Contact Us on mobile & desktop) */}
+        <div className="relative z-10 h-96 w-full mix-blend-screen md:h-[520px]">
+          <ChemAtomCanvas
+            desktopCenter={{ x: 0.5, y: 0.5 }}
+            mobileCenter={{ x: 0.5, y: 0.5 }}
+            mobileScale={2.4}
+            desktopScale={2.1}
+          />
         </div>
       </section>
 
