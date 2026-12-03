@@ -17,7 +17,12 @@ import {
   ArrowUpRight,
   ChevronDown,
   Sparkles,
+  Lightbulb,
+  FileText,
+  CalendarCheck,
+  Layers,
 } from 'lucide-react';
+import ChemAtomCanvas from '../components/ChemAtomCanvas';
 
 /* ---------- Brand icons ---------- */
 const FacebookIcon = ({ className }) => (
@@ -92,6 +97,7 @@ const SectionHeading = ({ eyebrow, title, icon: Icon }) => (
 const Welcome = () => {
   const [isImageOpen, setIsImageOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -153,6 +159,59 @@ const Welcome = () => {
     },
   ];
 
+  const learningProcess = [
+    {
+      step: '01',
+      title: 'නිවැරදි සිද්ධාන්ත අවබෝධය',
+      description:
+        'උසස් පෙළ රසායන විද්‍යා විෂය නිර්දේශය සම්පූර්ණයෙන් ආවරණය වන පරිදි, සංකීර්ණ සංකල්ප සරලව හා තර්කානුකූලව අවබෝධ කරවීම.',
+      Icon: BookOpen,
+      accent: 'from-sky-400 to-indigo-500',
+      ring: 'group-hover:border-sky-400/40',
+      activeBorder: 'border-sky-400/50 bg-sky-500/[0.08] shadow-sky-500/15',
+    },
+    {
+      step: '02',
+      title: 'ප්‍රායෝගික ඉගෙනුම් ක්‍රමවේද',
+      description:
+        'විෂය කරුණු දිගුකාලීනව මතකයේ රඳවා ගැනීමට සතිපතා Spot Tests, Worksheets සහ අන්තර්ක්‍රියාකාරී ක්‍රියාකාරකම් සිදුකිරීම.',
+      Icon: Lightbulb,
+      accent: 'from-amber-400 to-orange-500',
+      ring: 'group-hover:border-amber-400/40',
+      activeBorder: 'border-amber-400/50 bg-amber-500/[0.08] shadow-amber-500/15',
+    },
+    {
+      step: '03',
+      title: 'විභාග ඉලක්කගත ප්‍රශ්න පත්‍ර',
+      description:
+        'පසුගිය විභාග ප්‍රශ්න සහ සුවිශේෂී ආදර්ශ ප්‍රශ්න පත්‍ර හරහා සිසුන්ගේ ගැටලු විසඳීමේ වේගය හා විශ්වාසය ගොඩනැංවීම.',
+      Icon: FileText,
+      accent: 'from-violet-400 to-fuchsia-500',
+      ring: 'group-hover:border-violet-400/40',
+      activeBorder: 'border-violet-400/50 bg-violet-500/[0.08] shadow-violet-500/15',
+    },
+    {
+      step: '04',
+      title: 'ක්‍රමානුකූල කාල කළමනාකරණය',
+      description:
+        'පන්ති කාලය තුළම ප්‍රධාන විෂය කරුණු තහවුරු කරමින්, නියමිත කාල රාමුවකට අනුව පූර්ණ පුනරීක්ෂණය සඳහා සිසුන් මෙහෙයවීම.',
+      Icon: CalendarCheck,
+      accent: 'from-emerald-400 to-teal-500',
+      ring: 'group-hover:border-emerald-400/40',
+      activeBorder: 'border-emerald-400/50 bg-emerald-500/[0.08] shadow-emerald-500/15',
+    },
+    {
+      step: '05',
+      title: "විශිෂ්ට 'A' සාමාර්ථ ප්‍රතිඵල",
+      description:
+        'සෑම සිසුවෙකුගේම ප්‍රගතිය අඛණ්ඩව අධීක්ෂණය කරමින් උසස් පෙළ විභාගයේ ඉහළම ප්‍රතිඵලය කරා නිවැරදිව මඟපෙන්වීම.',
+      Icon: Award,
+      accent: 'from-rose-400 to-amber-500',
+      ring: 'group-hover:border-rose-400/40',
+      activeBorder: 'border-rose-400/50 bg-rose-500/[0.08] shadow-rose-500/15',
+    },
+  ];
+
   const socials = [
     {
       name: 'Facebook',
@@ -210,10 +269,10 @@ const Welcome = () => {
       {/* Floating navbar */}
       <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 md:pt-5">
         <nav
-          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 backdrop-blur-xl transition-all duration-500 md:px-4 md:pl-5 ${
+          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 transition-all duration-500 md:px-4 md:pl-5 ${
             scrolled
-              ? 'border-indigo-400/20 bg-slate-950/85 shadow-[0_12px_40px_-10px_rgba(99,102,241,0.45)]'
-              : 'border-white/10 bg-slate-950/55 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)]'
+              ? 'border-indigo-400/20 bg-slate-950/50 backdrop-blur-xl shadow-[0_12px_40px_-10px_rgba(99,102,241,0.35)]'
+              : 'border-transparent bg-transparent shadow-none'
           }`}
         >
           <button
@@ -236,6 +295,7 @@ const Welcome = () => {
           <div className="hidden items-center gap-1 text-sm font-medium text-slate-300 md:flex">
             {[
               ['About', 'about'],
+              ['Process', 'process'],
               ['Results', 'results'],
               ['Classes', 'classes'],
               ['Contact', 'contact'],
@@ -267,7 +327,7 @@ const Welcome = () => {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden md:min-h-screen">
+      <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden">
         {/* Mobile hero */}
         <div className="relative w-full md:hidden">
           <img
@@ -280,7 +340,7 @@ const Welcome = () => {
             }}
           />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070914]/80 via-[#070914]/30 to-transparent" />
-          <div className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-4">
+          <div className="absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4">
             <div className="flex w-full max-w-xs gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-xl">
               <button
                 onClick={() => scrollTo('classes')}
@@ -299,43 +359,55 @@ const Welcome = () => {
         </div>
 
         {/* Desktop hero */}
-        <div className="absolute inset-0 hidden md:block">
-          <img
-            src="/welcome.jpg"
-            alt="Welcome Background Desktop"
-            className="h-full w-full object-cover object-top"
-            style={{
-              WebkitMaskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
-              maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
-            }}
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
-        </div>
+        <div className="relative hidden w-full md:block md:min-h-screen">
+          <div className="absolute inset-0">
+            <img
+              src="/welcome.jpg"
+              alt="Welcome Background Desktop"
+              className="h-full w-full object-cover object-top"
+              style={{
+                WebkitMaskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+                maskImage: 'linear-gradient(to bottom, black 72%, transparent 100%)',
+              }}
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#070914]/80 via-[#070914]/25 to-transparent" />
+          </div>
 
-        <div className="absolute inset-x-0 bottom-7 z-10 hidden flex-col items-center gap-4 md:flex">
-          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+          <div className="absolute inset-x-0 bottom-7 z-20 flex flex-col items-center gap-4">
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/60 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+              <button
+                onClick={() => scrollTo('classes')}
+                className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-white to-indigo-50 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+              >
+                View Classes
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </button>
+              <button
+                onClick={() => scrollTo('contact')}
+                className="rounded-full px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/15"
+              >
+                Contact Us
+              </button>
+            </div>
             <button
-              onClick={() => scrollTo('classes')}
-              className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-white to-indigo-50 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/40"
+              onClick={() => scrollTo('about')}
+              className="flex animate-bounce flex-col items-center text-indigo-300/80"
+              aria-label="Scroll down"
             >
-              View Classes
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
-            <button
-              onClick={() => scrollTo('contact')}
-              className="rounded-full px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/15"
-            >
-              Contact Us
+              <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.25em]">Scroll</span>
+              <ChevronDown className="h-5 w-5" />
             </button>
           </div>
-          <button
-            onClick={() => scrollTo('about')}
-            className="flex animate-bounce flex-col items-center text-indigo-300/80"
-            aria-label="Scroll down"
-          >
-            <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.25em]">Scroll</span>
-            <ChevronDown className="h-5 w-5" />
-          </button>
+        </div>
+
+        {/* Interactive 3D Chemistry Atom (under View Classes & Contact Us on mobile & desktop) */}
+        <div className="relative z-10 h-96 w-full mix-blend-screen md:h-[520px]">
+          <ChemAtomCanvas
+            desktopCenter={{ x: 0.5, y: 0.5 }}
+            mobileCenter={{ x: 0.5, y: 0.5 }}
+            mobileScale={2.4}
+            desktopScale={2.1}
+          />
         </div>
       </section>
 
@@ -419,6 +491,96 @@ const Welcome = () => {
                 </div>
               </div>
             </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Learning Process */}
+      <section id="process" className="relative z-10 px-4 py-16 md:px-6 md:py-24">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Our Methodology"
+              title="Our Learning Process"
+              icon={Layers}
+            />
+          </Reveal>
+
+          <div className="relative">
+            {/* Desktop connecting gradient rail */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-[10%] right-[10%] top-11 hidden h-px bg-gradient-to-r from-sky-500/40 via-amber-400/50 via-50% to-rose-500/40 lg:block"
+            />
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+              {learningProcess.map(({ step, title, description, Icon, accent, ring, activeBorder }, idx) => {
+                const isActive = activeStep === idx;
+                return (
+                  <Reveal key={step} delay={idx * 80} className="h-full">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onMouseEnter={() => setActiveStep(idx)}
+                      onClick={() => setActiveStep(idx)}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveStep(idx)}
+                      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border p-6 backdrop-blur-xl transition-all duration-500 hover:-translate-y-1.5 ${
+                        isActive
+                          ? `${activeBorder} shadow-2xl`
+                          : `border-white/10 bg-white/[0.04] hover:bg-white/[0.07] ${ring}`
+                      }`}
+                    >
+                      {/* Ambient corner glow */}
+                      <div
+                        aria-hidden
+                        className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br ${accent} blur-3xl transition-opacity duration-500 ${
+                          isActive ? 'opacity-35' : 'opacity-10 group-hover:opacity-25'
+                        }`}
+                      />
+
+                      {/* Top row: Icon badge + Step pill */}
+                      <div className="relative mb-6 flex items-center justify-between">
+                        <div className="relative">
+                          <div
+                            className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${accent} blur-md transition-opacity duration-500 ${
+                              isActive ? 'opacity-70' : 'opacity-25 group-hover:opacity-55'
+                            }`}
+                          />
+                          <div
+                            className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-gradient-to-br ${accent} text-white shadow-lg transition-transform duration-500 group-hover:scale-105`}
+                          >
+                            {idx === 4 ? (
+                              <span className="text-lg font-extrabold tracking-tight">A+</span>
+                            ) : (
+                              <Icon className="h-5 w-5" />
+                            )}
+                          </div>
+                        </div>
+
+                        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-bold tracking-widest text-slate-300">
+                          {step}
+                        </span>
+                      </div>
+
+                      {/* Text */}
+                      <h3 className="relative text-lg font-bold leading-snug text-white">
+                        {title}
+                      </h3>
+                      <p className="relative mt-3 flex-1 text-sm leading-relaxed text-slate-300/90">
+                        {description}
+                      </p>
+
+                      {/* Bottom accent bar */}
+                      <div
+                        className={`mt-5 h-0.5 rounded-full bg-gradient-to-r ${accent} transition-all duration-500 ${
+                          isActive ? 'w-full opacity-100' : 'w-8 opacity-40 group-hover:w-16 group-hover:opacity-80'
+                        }`}
+                      />
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

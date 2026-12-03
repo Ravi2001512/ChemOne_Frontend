@@ -31,7 +31,8 @@ import {
   Unlock,
   ShieldCheck,
   Users,
-  X
+  X,
+  Calendar
 } from 'lucide-react';
 
 // Utility to parse YouTube link and extract 11-char video ID
@@ -72,6 +73,38 @@ const getClassPlatform = (cls) => cls?.platform || 'youtube';
 const getClassJoinUrl = (cls) =>
   getClassPlatform(cls) === 'zoom' ? cls.meetingUrl : cls.youtubeUrl;
 
+const getTodayDateInput = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const getClassDateKey = (cls) => {
+  const raw = cls?.scheduledAt || cls?.createdAt;
+  if (!raw) return 'unscheduled';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return 'unscheduled';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const toDateInputValue = (cls) => {
+  const key = getClassDateKey(cls);
+  return key === 'unscheduled' ? getTodayDateInput() : key;
+};
+
+const formatDateCardParts = (dateKey) => {
+  if (!dateKey || dateKey === 'unscheduled') {
+    return { monthShort: 'DATE', dayNum: '—', weekday: 'General', fullDate: 'Unscheduled' };
+  }
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return {
+    monthShort: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    dayNum: String(d).padStart(2, '0'),
+    weekday: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+    fullDate: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+  };
+};
+
 const LiveClass = () => {
   // Data state
   const [classes, setClasses] = useState([]);
@@ -90,6 +123,7 @@ const LiveClass = () => {
   const [description, setDescription] = useState('');
   const [batch, setBatch] = useState('All');
   const [status, setStatus] = useState('scheduled'); // 'live', 'scheduled', 'ended'
+  const [scheduledDate, setScheduledDate] = useState(getTodayDateInput);
   const [materialsUrl, setMaterialsUrl] = useState('');
   const [allowChat, setAllowChat] = useState(true);
 
@@ -99,6 +133,7 @@ const LiveClass = () => {
   const [recUrl, setRecUrl] = useState('');
   const [recDescription, setRecDescription] = useState('');
   const [recBatch, setRecBatch] = useState('All');
+  const [recScheduledDate, setRecScheduledDate] = useState(getTodayDateInput);
   const [recMaterialsUrl, setRecMaterialsUrl] = useState('');
   const [isSubmittingRec, setIsSubmittingRec] = useState(false);
 
@@ -135,6 +170,7 @@ const LiveClass = () => {
   // Recordings Filter & Search
   const [recSearchQuery, setRecSearchQuery] = useState('');
   const [recBatchFilter, setRecBatchFilter] = useState('all');
+  const [selectedRecDateKey, setSelectedRecDateKey] = useState(null);
 
   // Preview Modal / Active preview
   const [previewClass, setPreviewClass] = useState(null);
@@ -189,6 +225,7 @@ const LiveClass = () => {
     setDescription('');
     setBatch('All');
     setStatus('scheduled');
+    setScheduledDate(getTodayDateInput());
     setMaterialsUrl('');
     setAllowChat(true);
     setLiveIsRestricted(false);
@@ -206,6 +243,7 @@ const LiveClass = () => {
     setDescription(cls.description || '');
     setBatch(cls.batch || 'All');
     setStatus(cls.status || 'scheduled');
+    setScheduledDate(toDateInputValue(cls));
     setMaterialsUrl(cls.materialsUrl || '');
     setAllowChat(cls.allowChat !== undefined ? cls.allowChat : true);
     setLiveIsRestricted(cls.isRestricted === true);
@@ -251,6 +289,7 @@ const LiveClass = () => {
       description: description.trim(),
       batch,
       status,
+      scheduledAt: scheduledDate ? new Date(`${scheduledDate}T12:00:00`).toISOString() : new Date().toISOString(),
       materialsUrl: materialsUrl.trim(),
       allowChat,
       isRestricted: liveIsRestricted,
@@ -364,6 +403,7 @@ const LiveClass = () => {
     setRecUrl('');
     setRecDescription('');
     setRecBatch('All');
+    setRecScheduledDate(getTodayDateInput());
     setRecMaterialsUrl('');
     setRecIsRestricted(false);
     setRecAllowedStudents([]);
@@ -376,6 +416,7 @@ const LiveClass = () => {
     setRecUrl(cls.youtubeUrl || '');
     setRecDescription(cls.description || '');
     setRecBatch(cls.batch || 'All');
+    setRecScheduledDate(toDateInputValue(cls));
     setRecMaterialsUrl(cls.materialsUrl || '');
     setRecIsRestricted(cls.isRestricted === true);
     setRecAllowedStudents(Array.isArray(cls.allowedStudents) ? cls.allowedStudents : []);
@@ -416,6 +457,7 @@ const LiveClass = () => {
       description: recDescription.trim(),
       batch: recBatch,
       status: 'ended', // Treated as recorded replay for student access
+      scheduledAt: recScheduledDate ? new Date(`${recScheduledDate}T12:00:00`).toISOString() : new Date().toISOString(),
       materialsUrl: recMaterialsUrl.trim(),
       allowChat: false,
       isRestricted: recIsRestricted,
@@ -507,6 +549,32 @@ const LiveClass = () => {
       return matchesSearch && matchesBatch;
     });
   }, [recordingClasses, recSearchQuery, recBatchFilter]);
+
+  // Group recordings by date for Date Cards UI
+  const recordingDateGroups = useMemo(() => {
+    const map = new Map();
+    for (const cls of filteredRecordings) {
+      const key = getClassDateKey(cls);
+      if (!map.has(key)) {
+        map.set(key, {
+          dateKey: key,
+          ...formatDateCardParts(key),
+          items: [],
+        });
+      }
+      map.get(key).items.push(cls);
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.dateKey === 'unscheduled') return 1;
+      if (b.dateKey === 'unscheduled') return -1;
+      return b.dateKey.localeCompare(a.dateKey);
+    });
+  }, [filteredRecordings]);
+
+  const displayedRecordings = useMemo(() => {
+    if (!selectedRecDateKey) return filteredRecordings;
+    return filteredRecordings.filter((cls) => getClassDateKey(cls) === selectedRecDateKey);
+  }, [filteredRecordings, selectedRecDateKey]);
 
   // Fetch registered students for access control
   const fetchStudents = async () => {
@@ -1165,19 +1233,34 @@ const LiveClass = () => {
                 )}
               </div>
 
-              {/* 2. Class Title */}
-              <div>
-                <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Live Class Title <span className="text-acid">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Inorganic Chemistry: d-Block Elements & Color Chemistry"
-                  className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-acid focus:ring-1 focus:ring-acid font-grotesk transition-all"
-                  required
-                />
+              {/* 2. Class Title & Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                    Live Class Title <span className="text-acid">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Inorganic Chemistry: d-Block Elements & Color Chemistry"
+                    className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-acid focus:ring-1 focus:ring-acid font-grotesk transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-acid" />
+                    Class Date <span className="text-acid">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-acid focus:ring-1 focus:ring-acid transition-all"
+                    required
+                  />
+                </div>
               </div>
 
               {/* 3. Broadcast Status */}
@@ -1866,19 +1949,34 @@ const LiveClass = () => {
                 </p>
               </div>
 
-              {/* Recording Title */}
-              <div>
-                <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Recording Title <span className="text-purple-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={recTitle}
-                  onChange={(e) => setRecTitle(e.target.value)}
-                  placeholder="e.g. Equilibrium Constant Calculations & Le Chatelier Replay"
-                  className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 font-grotesk transition-all"
-                  required
-                />
+              {/* Recording Title & Class Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                    Recording Title <span className="text-purple-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={recTitle}
+                    onChange={(e) => setRecTitle(e.target.value)}
+                    placeholder="e.g. Equilibrium Constant Calculations & Le Chatelier Replay"
+                    className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 font-grotesk transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                    Recording Date Card <span className="text-purple-400">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={recScheduledDate}
+                    onChange={(e) => setRecScheduledDate(e.target.value)}
+                    className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-all"
+                    required
+                  />
+                </div>
               </div>
 
               {/* Handout PDF */}
@@ -2117,7 +2215,92 @@ const LiveClass = () => {
             </div>
           </div>
 
-          {filteredRecordings.length === 0 ? (
+          {/* Date-Based Tile Cards (Admin Overview + Create New Card) */}
+          <div className="mb-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
+                <Calendar className="w-4 h-4 text-purple-400" />
+                <span className="font-semibold uppercase tracking-wider">Date Cards</span>
+                <span className="text-slate-500">({recordingDateGroups.length} days)</span>
+              </div>
+              {selectedRecDateKey && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecDateKey(null)}
+                  className="px-3 py-1 rounded-full text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 hover:border-white/25 hover:text-white transition-all"
+                >
+                  Show All Dates ({filteredRecordings.length})
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-3">
+              {/* Create New Date Card Tile */}
+              <button
+                type="button"
+                onClick={() => {
+                  resetRecordingForm();
+                  document.getElementById('upload-recordings-section')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="group flex flex-col items-center justify-center text-center rounded-2xl p-4 border border-dashed border-purple-400/50 bg-purple-500/[0.06] hover:bg-purple-500/15 hover:border-purple-400 transition-all duration-300 hover:-translate-y-0.5"
+              >
+                <div className="w-14 h-14 rounded-2xl border border-purple-400/40 bg-purple-500/20 text-purple-300 flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-105">
+                  <Plus className="w-7 h-7" />
+                </div>
+                <span className="text-xs font-bold font-grotesk text-white leading-snug">
+                  New Date Card
+                </span>
+                <span className="text-[11px] font-mono text-purple-300 mt-0.5">
+                  Add Recording
+                </span>
+              </button>
+
+              {recordingDateGroups.map((group) => {
+                const isActive = selectedRecDateKey === group.dateKey;
+                return (
+                  <button
+                    key={group.dateKey}
+                    type="button"
+                    onClick={() =>
+                      setSelectedRecDateKey(isActive ? null : group.dateKey)
+                    }
+                    className={`group flex flex-col items-center justify-center text-center rounded-2xl p-4 border transition-all duration-300 ${
+                      isActive
+                        ? 'bg-gradient-to-b from-purple-500/20 to-indigo-500/10 border-purple-400 shadow-[0_0_24px_rgba(168,85,247,0.2)] -translate-y-0.5'
+                        : 'bg-ink/80 border-white/10 hover:border-purple-400/50 hover:bg-white/[0.04] hover:-translate-y-0.5'
+                    }`}
+                  >
+                    <div
+                      className={`w-14 h-14 rounded-2xl border flex flex-col items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-105 ${
+                        isActive
+                          ? 'bg-purple-500 text-white border-purple-400 shadow-lg shadow-purple-500/25'
+                          : 'bg-white/[0.06] text-white border-white/10 group-hover:border-purple-400/40'
+                      }`}
+                    >
+                      <span className={`text-[10px] font-mono font-bold tracking-widest leading-none ${isActive ? 'text-white/85' : 'text-purple-300'}`}>
+                        {group.monthShort}
+                      </span>
+                      <span className="text-xl font-extrabold font-grotesk leading-tight mt-0.5">
+                        {group.dayNum}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold font-grotesk text-white leading-snug">
+                      {group.fullDate}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400 mt-0.5">
+                      {group.weekday}
+                    </span>
+                    <span className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-white/5 text-slate-300 border border-white/10">
+                      <Film className="w-2.5 h-2.5" />
+                      {group.items.length} {group.items.length === 1 ? 'Rec' : 'Recs'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {displayedRecordings.length === 0 ? (
             <div className="py-16 text-center text-slate-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10">
               <Film className="w-12 h-12 mx-auto mb-3 text-slate-600" />
               <p className="text-base font-semibold text-slate-300">No recordings found</p>
@@ -2127,7 +2310,7 @@ const LiveClass = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRecordings.map((cls) => {
+              {displayedRecordings.map((cls) => {
                 const vid = cls.videoId || extractYoutubeId(cls.youtubeUrl);
 
                 return (
