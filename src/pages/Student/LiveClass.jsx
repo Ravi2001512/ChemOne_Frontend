@@ -16,7 +16,9 @@ import {
   ShieldCheck,
   Users,
   Eye,
-  ExternalLink
+  ExternalLink,
+  Calendar,
+  Layers
 } from 'lucide-react';
 
 const extractYoutubeId = (url) => {
@@ -34,6 +36,31 @@ const extractYoutubeId = (url) => {
 };
 
 const getClassPlatform = (cls) => cls?.platform || 'youtube';
+
+const getClassDateKey = (cls) => {
+  const raw = cls?.scheduledAt || cls?.createdAt;
+  if (!raw) return 'unscheduled';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return 'unscheduled';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const formatDateCardParts = (dateKey) => {
+  if (!dateKey || dateKey === 'unscheduled') {
+    return { monthShort: 'DATE', dayNum: '—', weekday: 'General', fullDate: 'Unscheduled' };
+  }
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return {
+    monthShort: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    dayNum: String(d).padStart(2, '0'),
+    weekday: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+    fullDate: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+  };
+};
 
 
 const StudentLiveClass = () => {
@@ -78,6 +105,7 @@ const StudentLiveClass = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryTab, setCategoryTab] = useState('all'); // 'all', 'live', 'recordings'
+  const [selectedDateKey, setSelectedDateKey] = useState(null); // null = show all or selected YYYY-MM-DD
 
   // Fetch classes
   useEffect(() => {
@@ -124,7 +152,9 @@ const StudentLiveClass = () => {
       }
       // Prioritize active live class, else first scheduled/recent
       const liveOne = list.find((c) => c.status === 'live');
-      setSelectedClass(liveOne || list[0]);
+      const initial = liveOne || list[0];
+      setSelectedClass(initial);
+      setSelectedDateKey(getClassDateKey(initial));
     };
 
     loadClasses();
@@ -264,6 +294,47 @@ const StudentLiveClass = () => {
     });
   }, [classes, searchQuery, categoryTab]);
 
+  // Group filtered classes by date (newest first) for the Date Cards UI
+  const dateGroups = useMemo(() => {
+    const map = new Map();
+    for (const cls of filteredClasses) {
+      const key = getClassDateKey(cls);
+      if (!map.has(key)) {
+        map.set(key, {
+          dateKey: key,
+          ...formatDateCardParts(key),
+          items: [],
+          liveCount: 0,
+          recordingCount: 0,
+          upcomingCount: 0,
+        });
+      }
+      const group = map.get(key);
+      group.items.push(cls);
+      if (cls.status === 'live') group.liveCount += 1;
+      else if (cls.status === 'ended') group.recordingCount += 1;
+      else group.upcomingCount += 1;
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.dateKey === 'unscheduled') return 1;
+      if (b.dateKey === 'unscheduled') return -1;
+      return b.dateKey.localeCompare(a.dateKey);
+    });
+  }, [filteredClasses]);
+
+  // Ensure selectedDateKey stays valid when filters change
+  useEffect(() => {
+    if (selectedDateKey && dateGroups.length > 0 && !dateGroups.some((g) => g.dateKey === selectedDateKey)) {
+      setSelectedDateKey(dateGroups[0].dateKey);
+    }
+  }, [dateGroups, selectedDateKey]);
+
+  const displayedClasses = useMemo(() => {
+    if (!selectedDateKey) return filteredClasses;
+    return filteredClasses.filter((cls) => getClassDateKey(cls) === selectedDateKey);
+  }, [filteredClasses, selectedDateKey]);
+
   if (!isRegisteredStudent) {
     return (
       <div className="min-h-screen bg-ink flex flex-col items-center justify-center p-6 text-center">
@@ -321,6 +392,106 @@ const StudentLiveClass = () => {
             </div>
           </div>
         </div>
+
+        {/* ── DATE-BASED TILE CARDS (TOP OF UI) ──────────────────── */}
+        {dateGroups.length > 0 && (
+          <div className="mb-6 sm:mb-8 bg-ink-lighter border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
+                <Calendar className="w-4 h-4 text-acid" />
+                <span className="font-semibold uppercase tracking-wider">Select Class Date</span>
+                <span className="text-slate-500">({dateGroups.length} days)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDateKey(null)}
+                className={`px-3 py-1 rounded-full text-[11px] font-mono border transition-all ${
+                  selectedDateKey === null
+                    ? 'bg-acid text-black font-bold border-acid'
+                    : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                All Dates ({filteredClasses.length})
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-3">
+              {dateGroups.map((group) => {
+                const isActive = selectedDateKey === group.dateKey;
+                const hasLive = group.liveCount > 0;
+                return (
+                  <button
+                    key={group.dateKey}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDateKey(group.dateKey);
+                      if (group.items.length > 0) {
+                        const liveItem = group.items.find((i) => i.status === 'live');
+                        setSelectedClass(liveItem || group.items[0]);
+                      }
+                    }}
+                    className={`group relative flex flex-col items-center justify-center text-center rounded-2xl p-4 border transition-all duration-300 ${
+                      isActive
+                        ? 'bg-gradient-to-b from-acid/15 to-purple-500/10 border-acid shadow-[0_0_24px_rgba(163,255,60,0.18)] -translate-y-0.5'
+                        : hasLive
+                          ? 'bg-red-500/[0.06] border-red-500/40 hover:border-red-400 hover:-translate-y-0.5'
+                          : 'bg-ink/80 border-white/10 hover:border-purple-400/50 hover:bg-white/[0.04] hover:-translate-y-0.5'
+                    }`}
+                  >
+                    {hasLive && (
+                      <span className="absolute top-2.5 right-2.5 flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                      </span>
+                    )}
+
+                    {/* Centered Calendar Icon Tile */}
+                    <div
+                      className={`w-14 h-14 rounded-2xl border flex flex-col items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-105 ${
+                        isActive
+                          ? 'bg-acid text-black border-acid shadow-lg shadow-acid/20'
+                          : hasLive
+                            ? 'bg-red-500/15 text-red-300 border-red-500/30'
+                            : 'bg-white/[0.06] text-white border-white/10 group-hover:border-purple-400/40'
+                      }`}
+                    >
+                      <span
+                        className={`text-[10px] font-mono font-bold tracking-widest leading-none ${
+                          isActive ? 'text-black/75' : 'text-purple-300'
+                        }`}
+                      >
+                        {group.monthShort}
+                      </span>
+                      <span className="text-xl font-extrabold font-grotesk leading-tight mt-0.5">
+                        {group.dayNum}
+                      </span>
+                    </div>
+
+                    {/* Date Label */}
+                    <span className="text-xs font-bold font-grotesk text-white leading-snug">
+                      {group.fullDate}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400 mt-0.5">
+                      {group.weekday}
+                    </span>
+
+                    {/* Session Count Pill */}
+                    <span
+                      className={`mt-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+                        isActive
+                          ? 'bg-acid/20 text-acid border-acid/40'
+                          : 'bg-white/5 text-slate-300 border-white/10'
+                      }`}
+                    >
+                      <Film className="w-2.5 h-2.5" />
+                      {group.items.length} {group.items.length === 1 ? 'Session' : 'Sessions'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* ── THEATER VIEW ────────────────────────────────────────── */}
         <div ref={theaterRef} className="scroll-mt-20 mb-6 sm:mb-10 p-3 sm:p-6 rounded-2xl sm:rounded-3xl bg-ink/40 border border-white/5 backdrop-blur-xs">
@@ -591,17 +762,36 @@ const StudentLiveClass = () => {
             </div>
           </div>
 
-          {filteredClasses.length === 0 ? (
+          {selectedDateKey && (
+            <div className="flex items-center justify-between gap-2 mb-4 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-200">
+                <Layers className="w-4 h-4 text-purple-400" />
+                <span>
+                  Showing recordings for{' '}
+                  <strong className="text-acid">{formatDateCardParts(selectedDateKey).fullDate}</strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDateKey(null)}
+                className="text-[11px] font-mono text-slate-400 hover:text-white underline"
+              >
+                Show all dates
+              </button>
+            </div>
+          )}
+
+          {displayedClasses.length === 0 ? (
             <div className="py-12 sm:py-16 text-center text-slate-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10 p-4">
               <Video className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 text-slate-600" />
               <p className="text-base font-semibold text-slate-300">No sessions found</p>
               <p className="text-xs font-mono text-slate-500 mt-1">
-                Try switching categories or adjust your search filter.
+                Try switching dates, categories, or adjust your search filter.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {filteredClasses.map((cls) => {
+              {displayedClasses.map((cls) => {
                 const isZoom = getClassPlatform(cls) === 'zoom';
                 const vid = isZoom ? '' : cls.videoId || extractYoutubeId(cls.youtubeUrl);
                 const isSelected = selectedClass?._id === cls._id;
