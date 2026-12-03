@@ -1,5 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import '../styles/Decorations.css';
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
 const SnowCanvas = () => {
   const canvasRef = useRef(null);
@@ -87,36 +89,48 @@ const SnowCanvas = () => {
 };
 
 const Decorations = ({ children }) => {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches : true
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
+  );
+
+  useEffect(() => {
+    const desktopMq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const onDesktopChange = (e) => setIsDesktop(e.matches);
+    const onMotionChange = (e) => setPrefersReducedMotion(e.matches);
+
+    desktopMq.addEventListener('change', onDesktopChange);
+    motionMq.addEventListener('change', onMotionChange);
+
+    return () => {
+      desktopMq.removeEventListener('change', onDesktopChange);
+      motionMq.removeEventListener('change', onMotionChange);
+    };
+  }, []);
+
+  const videoSrc = isDesktop ? '/bg.mp4' : '/bg2.mp4';
+
   return (
     <div className="festival-theme-wrapper">
       {/* Event Background Layer */}
-      <div className="event-scene">
-        {/* Desktop Video */}
-        <video
-          className="event-image hidden md:block"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          poster="/bg_poster.png"
-        >
-          <source src="/bg.mp4" type="video/mp4" />
-        </video>
-
-        {/* Mobile Video */}
-        <video
-          className="event-image block md:hidden"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          poster="/bg_poster2.png"
-        >
-          <source src="/bg2.mp4" type="video/mp4" />
-        </video>
-      </div>
+      {!prefersReducedMotion && (
+        <div className="event-scene">
+          <video
+            key={videoSrc}
+            className="event-image"
+            src={videoSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+          />
+        </div>
+      )}
 
       {/* Deep, peaceful ambient night background */}
       <div className="festival-ambient" />
