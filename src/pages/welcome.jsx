@@ -269,10 +269,10 @@ const Welcome = () => {
       {/* Floating navbar */}
       <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 md:pt-5">
         <nav
-          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 backdrop-blur-xl transition-all duration-500 md:px-4 md:pl-5 ${
+          className={`flex w-full max-w-5xl items-center justify-between rounded-full border px-3 py-2 pl-4 transition-all duration-500 md:px-4 md:pl-5 ${
             scrolled
-              ? 'border-indigo-400/20 bg-slate-950/85 shadow-[0_12px_40px_-10px_rgba(99,102,241,0.45)]'
-              : 'border-white/10 bg-slate-950/55 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)]'
+              ? 'border-indigo-400/20 bg-slate-950/50 backdrop-blur-xl shadow-[0_12px_40px_-10px_rgba(99,102,241,0.35)]'
+              : 'border-transparent bg-transparent shadow-none'
           }`}
         >
           <button
@@ -375,11 +375,6 @@ const Welcome = () => {
         {/* Interactive 3D Chemistry Atom Overlay */}
         <div className="absolute inset-0 z-10 mix-blend-screen">
           <ChemAtomCanvas />
-        </div>
-
-        <div className="pointer-events-none absolute bottom-8 right-8 z-20 hidden items-center gap-2 rounded-full border border-sky-400/20 bg-slate-950/55 px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-sky-200/80 backdrop-blur-md lg:flex">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
-          Interactive 3D Atom • Move, Drag or Click
         </div>
 
         <div className="absolute inset-x-0 bottom-7 z-20 hidden flex-col items-center gap-4 md:flex">
