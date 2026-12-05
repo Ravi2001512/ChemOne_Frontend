@@ -6,7 +6,6 @@ import {
   Award,
   Bot,
   Info,
-  Gamepad2,
   ArrowRight,
   ExternalLink,
 } from 'lucide-react';
@@ -63,14 +62,6 @@ const StudentDashboard = () => {
       onClick: () => navigate('/student/ai-chatbot'),
       color: 'sky',
       tag: 'AI Tutor',
-    },
-    {
-      title: 'Mind Relaxing',
-      description: 'Take a break and play chemistry-themed mini-games',
-      icon: Gamepad2,
-      onClick: () => navigate('/student/games'),
-      color: 'amber',
-      tag: 'Games',
     },
     {
       title: 'About ChemBridge',
