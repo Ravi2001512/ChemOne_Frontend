@@ -8,6 +8,8 @@ import {
   Info,
   ArrowRight,
   ExternalLink,
+  Video,
+  CreditCard,
 } from 'lucide-react';
 import StudentNavbar from '../../components/StudentNavbar';
 //import Countdown from '../../components/Countdown';
@@ -31,6 +33,22 @@ const StudentDashboard = () => {
   }, []);
 
   const dashboardCards = [
+    {
+      title: 'Live Classes',
+      description: 'Watch live chemistry streams and lecture replays',
+      icon: Video,
+      onClick: () => navigate('/student/live-classes'),
+      color: 'yellow',
+      tag: 'Live',
+    },
+    {
+      title: 'Online Payments',
+      description: 'Manage your online payments and subscriptions',
+      icon: CreditCard,
+      onClick: () => navigate('/student/online-payments'),
+      color: 'blue',
+      tag: 'Payments',
+    },
     {
       title: 'Spot Tests',
       description: 'Access your assigned spot tests and timed assessments',
@@ -71,6 +89,7 @@ const StudentDashboard = () => {
       color: 'violet',
       tag: 'About',
     },
+    
   ];
 
   const filteredCards = dashboardCards.filter((card) => {
