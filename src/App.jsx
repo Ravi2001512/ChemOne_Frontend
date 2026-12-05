@@ -21,7 +21,6 @@ import ChatWithAI from "./pages/Admin/ChatWithAI";
 import ManageKnowledge from "./pages/Admin/ManageKnowledge";
 import ChatBot from "./pages/Student/ChatBot";
 import About from "./pages/Student/About"
-import Games from "./pages/Student/Games"
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import AutoLogout from "./components/AutoLogout";
@@ -112,7 +111,6 @@ function App() {
           <Route path="/student/results" element={<ViewPhysicalResults />} />
           <Route path="/student/ai-chatbot" element={<GuestRestrictRoute><ChatBot /></GuestRestrictRoute>} />
           <Route path="/student/about" element={<About />} />
-          <Route path="/student/games" element={<Games />} />
           <Route path="/student" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
           <Route path="/student/spot-test" element={<StudentRoute><ViewSpotTest /></StudentRoute>} />
           <Route path="/student/spot-test/:id" element={<StudentRoute><TakeSpotTest /></StudentRoute>} />
@@ -120,7 +118,6 @@ function App() {
           <Route path="/student/results" element={<StudentRoute><ViewPhysicalResults /></StudentRoute>} />
           <Route path="/student/ai-chatbot" element={<StudentRoute><ChatBot /></StudentRoute>} />
           <Route path="/student/about" element={<StudentRoute><About /></StudentRoute>} />
-          <Route path="/student/games" element={<StudentRoute><Games /></StudentRoute>} />
           <Route path="/student/qr" element={<StudentRoute><Qr /></StudentRoute>} />
         </Routes>
       </BrowserRouter>
