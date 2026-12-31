@@ -25,6 +25,7 @@ const AutoLogout = () => {
     }
 
     let timer;
+    let lastReset = 0;
 
     const resetTimer = () => {
       if (timer) clearTimeout(timer);
@@ -41,15 +42,18 @@ const AutoLogout = () => {
     ];
 
     const handleActivity = () => {
+      const now = Date.now();
+      if (now - lastReset < 1000) return;
+      lastReset = now;
       resetTimer();
     };
 
     // Initial timer set
     resetTimer();
 
-    // Add event listeners
+    // Add passive event listeners
     events.forEach(event => {
-      window.addEventListener(event, handleActivity);
+      window.addEventListener(event, handleActivity, { passive: true });
     });
 
     return () => {

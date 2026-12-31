@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /student/
+Disallow: /settings
 
-Sitemap: https://chembridge.lk/sitemap.xml
+Sitemap: https://www.chembridge.lk/sitemap.xml

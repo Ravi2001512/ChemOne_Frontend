@@ -1,3 +1,5 @@
+import { LoadError } from "../../components/lms/Surface"
+import { Modal } from "../../components/lms/Surface"
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminNavbar from '../../components/AdminNavbar';
 import API from '../../services/api';
@@ -108,6 +110,7 @@ const formatDateCardParts = (dateKey) => {
 const LiveClass = () => {
   // Data state
   const [classes, setClasses] = useState([]);
+  const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -190,12 +193,14 @@ const LiveClass = () => {
       if (!Array.isArray(res.data)) {
         throw new Error('Invalid live classes response');
       }
+      setOffline(false);
       setClasses(res.data);
       localStorage.setItem('chemone_live_classes', JSON.stringify(res.data));
     } catch (err) {
       console.warn('Backend live-classes API unavailable, utilizing local storage cache:', err.message);
+      setOffline(true);
       const cached = localStorage.getItem('chemone_live_classes');
-      setClasses(cached ? JSON.parse(cached) : DEFAULT_CLASSES);
+      setClasses(cached ? JSON.parse(cached) : []);
     } finally {
       setLoading(false);
     }
@@ -326,7 +331,7 @@ const LiveClass = () => {
 
         setClasses(updatedList);
         saveLocalBackup(updatedList);
-        toast.success(payload.status === 'live' ? '🎉 Live class is now streaming!' : 'Scheduled class created!');
+        toast.success(payload.status === 'live' ? 'Live class is now streaming!' : 'Scheduled class created!');
       }
 
       resetForm();
@@ -363,9 +368,9 @@ const LiveClass = () => {
       saveLocalBackup(updated);
 
       if (newStatus === 'live') {
-        toast.success('🔴 Class is now LIVE!');
+        toast.success('Class is now LIVE!');
       } else if (newStatus === 'ended') {
-        toast('Stream ended and marked as completed.', { icon: '⏹️' });
+        toast('Stream ended and marked as completed.');
       } else {
         toast.success('Class status updated');
       }
@@ -497,7 +502,7 @@ const LiveClass = () => {
         const updatedList = [newItem, ...classes];
         setClasses(updatedList);
         saveLocalBackup(updatedList);
-        toast.success('🎉 Recording link published! Students can now watch the replay.');
+        toast.success('Recording link published! Students can now watch the replay.');
       }
 
       resetRecordingForm();
@@ -596,7 +601,7 @@ const LiveClass = () => {
     if (cached) {
       try {
         setStudents(JSON.parse(cached));
-      } catch (e) {}
+      } catch { /* Ignore an unreadable student cache. */ }
     }
   };
 
@@ -858,10 +863,11 @@ const LiveClass = () => {
   }, [students]);
 
   return (
-    <div className="min-h-screen bg-ink text-slate-100 pb-20 transition-colors duration-300">
+    <div className="lm-page min-h-screen bg-ink text-slate-100 pb-20 transition-colors duration-300">
       <AdminNavbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        {offline && <div className="mb-4"><LoadError message="Unable to refresh classes. Only cached classes can be shown." retry={() => window.location.reload()}/></div>}
         {/* ── HEADER BANNER ────────────────────────────────────────── */}
         <div className="relative rounded-2xl overflow-hidden mb-8 bg-gradient-to-r from-ink-lighter via-slate-900 to-ink-lighter border border-white/10 p-6 sm:p-8 shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-acid/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
@@ -872,13 +878,13 @@ const LiveClass = () => {
               <div className="flex items-center gap-3 mb-2">
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono tracking-wider font-semibold bg-acid/10 text-acid border border-acid/30">
                   <Radio className="w-3.5 h-3.5 mr-1.5 animate-pulse text-acid" />
-                  BROADCAST CONTROL
+                  Broadcasts
                 </span>
                 <span className="text-xs font-mono text-slate-400">
                   CHEMBRIDGE LIVE STUDIO
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bebas tracking-wider text-white">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-wider text-white">
                 Live Classes & <span className="text-acid">Live Broadcasts</span>
               </h1>
               <p className="text-sm sm:text-base text-slate-400 max-w-2xl font-grotesk mt-1">
@@ -937,7 +943,7 @@ const LiveClass = () => {
         </div>
 
         {/* ── SECTION SWITCHER TABS ─────────────────────────────────── */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-ink-lighter border border-white/10 rounded-2xl p-2 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-surface border border-white/10 rounded-2xl p-2 shadow-lg">
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setActiveTab('all')}
@@ -1098,7 +1104,7 @@ const LiveClass = () => {
         {/* ── MAIN CONTENT GRID: FORM & PREVIEW ───────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
           {/* LEFT: LIVE CLASS SETUP FORM (7 Cols) */}
-          <div className="lg:col-span-7 bg-ink-lighter border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
+          <div className="lg:col-span-7 bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
             <div className="flex items-center justify-between pb-5 mb-6 border-b border-white/10">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-acid/10 border border-acid/30 flex items-center justify-center text-acid">
@@ -1132,7 +1138,7 @@ const LiveClass = () => {
                   Live Class Platform
                 </label>
                 <select
-                  value={platform}
+                  aria-label="Live class platform" value={platform}
                   onChange={(e) => setPlatform(e.target.value)}
                   className="w-full mb-4 bg-ink/90 border border-white/15 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-acid"
                 >
@@ -1173,7 +1179,7 @@ const LiveClass = () => {
                     <div className="relative">
                       <input
                         type="text"
-                        value={youtubeUrl}
+                        aria-label="YouTube URL or video ID" value={youtubeUrl}
                         onChange={(e) => setYoutubeUrl(e.target.value)}
                         onPaste={(e) => {
                           const value = e.clipboardData.getData('text').trim();
@@ -1207,7 +1213,7 @@ const LiveClass = () => {
                             toast.error('Unable to read clipboard');
                           }
                         }}
-                        className="absolute right-2 top-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-mono transition-colors"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-mono transition-colors"
                       >
                         Paste
                       </button>
@@ -1220,7 +1226,7 @@ const LiveClass = () => {
                   <>
                     <input
                       type="text"
-                      value={meetingUrl}
+                      aria-label="Zoom meeting link" value={meetingUrl}
                       onChange={(e) => setMeetingUrl(e.target.value)}
                       placeholder="zoom.us/j/... or https://zoom.us/j/..."
                       className="w-full bg-ink/90 border border-white/15 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
@@ -1241,7 +1247,7 @@ const LiveClass = () => {
                   </label>
                   <input
                     type="text"
-                    value={title}
+                    aria-label="Live class title" value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Inorganic Chemistry: d-Block Elements & Color Chemistry"
                     className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-acid focus:ring-1 focus:ring-acid font-grotesk transition-all"
@@ -1255,7 +1261,7 @@ const LiveClass = () => {
                   </label>
                   <input
                     type="date"
-                    value={scheduledDate}
+                    aria-label="Class date" value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
                     className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-acid focus:ring-1 focus:ring-acid transition-all"
                     required
@@ -1317,7 +1323,7 @@ const LiveClass = () => {
                 </label>
                 <textarea
                   rows={3}
-                  value={description}
+                  aria-label="Class description" value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Outline key concepts, required textbooks, equations or announcements for students..."
                   className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-acid font-grotesk transition-all"
@@ -1332,7 +1338,7 @@ const LiveClass = () => {
                 </label>
                 <input
                   type="url"
-                  value={materialsUrl}
+                  aria-label="Learning materials link" value={materialsUrl}
                   onChange={(e) => setMaterialsUrl(e.target.value)}
                   placeholder="https://drive.google.com/... or PDF link"
                   className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-acid transition-all"
@@ -1428,7 +1434,7 @@ const LiveClass = () => {
           {/* RIGHT: INTERACTIVE LIVE STREAM PREVIEW & PLAYER (5 Cols) */}
           <div className="lg:col-span-5 flex flex-col gap-6">
             {/* Live Video Embed Preview Card */}
-            <div className="bg-ink-lighter border border-white/10 rounded-2xl p-5 shadow-xl">
+            <div className="bg-surface border border-white/10 rounded-2xl p-5 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Tv className="w-4 h-4 text-acid" />
@@ -1579,11 +1585,11 @@ const LiveClass = () => {
         </div>
 
         {/* ── BROADCAST MANAGEMENT LIST ───────────────────────────── */}
-        <div className="bg-ink-lighter border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
           {/* Header & Controls */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/10">
             <div>
-              <h2 className="text-2xl font-bold font-bebas tracking-wide text-white">
+              <h2 className="text-2xl font-bold font-bold tracking-wide text-white">
                 All Broadcasts & Live Classes ({filteredClasses.length})
               </h2>
               <p className="text-xs text-slate-400 font-mono">
@@ -1599,7 +1605,7 @@ const LiveClass = () => {
                 <input
                   type="text"
                   placeholder="Search classes..."
-                  value={searchQuery}
+                  aria-label="Search classes" value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-ink border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-acid"
                 />
@@ -1607,19 +1613,19 @@ const LiveClass = () => {
 
               {/* Status Filter */}
               <select
-                value={statusFilter}
+                aria-label="Class status" value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="bg-ink border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none focus:border-acid"
               >
                 <option value="all">All Statuses</option>
-                <option value="live">🔴 Live Now</option>
-                <option value="scheduled">🟡 Scheduled</option>
-                <option value="ended">⚪ Ended</option>
+                <option value="live">Live Now</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="ended">Ended</option>
               </select>
 
               {/* Batch Filter */}
               <select
-                value={batchFilter}
+                aria-label="Class batch" value={batchFilter}
                 onChange={(e) => setBatchFilter(e.target.value)}
                 className="bg-ink border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none focus:border-acid"
               >
@@ -1647,7 +1653,7 @@ const LiveClass = () => {
               <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-acid" />
               <p className="font-mono text-sm">Loading broadcasts...</p>
             </div>
-          ) : filteredClasses.length === 0 ? (
+          ) : offline && !classes.length ? null : filteredClasses.length === 0 ? (
             <div className="py-16 text-center text-slate-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10">
               <Video className="w-12 h-12 mx-auto mb-3 text-slate-600" />
               <p className="text-base font-semibold text-slate-300">No broadcasts found</p>
@@ -1844,7 +1850,7 @@ const LiveClass = () => {
               </span>
               <span className="text-xs font-mono text-slate-400">Class Lecture Library</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bebas tracking-wide text-white">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-wide text-white">
               Upload & Manage <span className="text-purple-400">Recording Links</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 font-grotesk mt-0.5">
@@ -1868,7 +1874,7 @@ const LiveClass = () => {
         {/* Main Form & Preview Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
           {/* Left: Upload Recording Form (7 Cols) */}
-          <div className="lg:col-span-7 bg-ink-lighter border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
+          <div className="lg:col-span-7 bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
             <div className="flex items-center justify-between pb-5 mb-6 border-b border-white/10">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
@@ -1920,7 +1926,7 @@ const LiveClass = () => {
                 <div className="relative">
                   <input
                     type="text"
-                    value={recUrl}
+                    aria-label="Recording URL or video ID" value={recUrl}
                     onChange={(e) => setRecUrl(e.target.value)}
                     placeholder="e.g. https://www.youtube.com/watch?v=... or https://youtu.be/..."
                     className="w-full bg-ink/90 border border-white/15 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-all pr-24"
@@ -1939,7 +1945,7 @@ const LiveClass = () => {
                         toast.error('Unable to read clipboard');
                       }
                     }}
-                    className="absolute right-2 top-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-mono transition-colors"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-mono transition-colors"
                   >
                     Paste
                   </button>
@@ -1957,7 +1963,7 @@ const LiveClass = () => {
                   </label>
                   <input
                     type="text"
-                    value={recTitle}
+                    aria-label="Recording title" value={recTitle}
                     onChange={(e) => setRecTitle(e.target.value)}
                     placeholder="e.g. Equilibrium Constant Calculations & Le Chatelier Replay"
                     className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 font-grotesk transition-all"
@@ -1971,7 +1977,7 @@ const LiveClass = () => {
                   </label>
                   <input
                     type="date"
-                    value={recScheduledDate}
+                    aria-label="Recording date" value={recScheduledDate}
                     onChange={(e) => setRecScheduledDate(e.target.value)}
                     className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-all"
                     required
@@ -1987,7 +1993,7 @@ const LiveClass = () => {
                 </label>
                 <input
                   type="url"
-                  value={recMaterialsUrl}
+                  aria-label="Recording materials link" value={recMaterialsUrl}
                   onChange={(e) => setRecMaterialsUrl(e.target.value)}
                   placeholder="https://drive.google.com/... or PDF link"
                   className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-all"
@@ -2001,7 +2007,7 @@ const LiveClass = () => {
                 </label>
                 <textarea
                   rows={3}
-                  value={recDescription}
+                  aria-label="Recording description" value={recDescription}
                   onChange={(e) => setRecDescription(e.target.value)}
                   placeholder="Outline topics covered in this recording, recommended textbook references, or problem set questions..."
                   className="w-full bg-ink/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 font-grotesk transition-all"
@@ -2087,7 +2093,7 @@ const LiveClass = () => {
 
           {/* Right: Live Preview Player & Admin Guide (5 Cols) */}
           <div className="lg:col-span-5 flex flex-col gap-6">
-            <div className="bg-ink-lighter border border-white/10 rounded-2xl p-5 shadow-xl">
+            <div className="bg-surface border border-white/10 rounded-2xl p-5 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Tv className="w-4 h-4 text-purple-400" />
@@ -2167,10 +2173,10 @@ const LiveClass = () => {
         </div>
 
         {/* Recordings Library List */}
-        <div className="bg-ink-lighter border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/10">
             <div>
-              <h3 className="text-2xl font-bold font-bebas tracking-wide text-white">
+              <h3 className="text-2xl font-bold font-bold tracking-wide text-white">
                 Recorded Lectures Vault ({filteredRecordings.length})
               </h3>
               <p className="text-xs text-slate-400 font-mono">
@@ -2185,7 +2191,7 @@ const LiveClass = () => {
                 <input
                   type="text"
                   placeholder="Search recordings..."
-                  value={recSearchQuery}
+                  aria-label="Search recordings" value={recSearchQuery}
                   onChange={(e) => setRecSearchQuery(e.target.value)}
                   className="w-full bg-ink border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
                 />
@@ -2193,7 +2199,7 @@ const LiveClass = () => {
 
               {/* Batch Filter */}
               <select
-                value={recBatchFilter}
+                aria-label="Recording batch" value={recBatchFilter}
                 onChange={(e) => setRecBatchFilter(e.target.value)}
                 className="bg-ink border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none focus:border-purple-400"
               >
@@ -2300,12 +2306,12 @@ const LiveClass = () => {
             </div>
           </div>
 
-          {displayedRecordings.length === 0 ? (
+          {loading ? <div className="lm-skeleton" role="status" aria-label="Loading recordings"/> : offline && !classes.length ? null : displayedRecordings.length === 0 ? (
             <div className="py-16 text-center text-slate-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10">
               <Film className="w-12 h-12 mx-auto mb-3 text-slate-600" />
               <p className="text-base font-semibold text-slate-300">No recordings found</p>
               <p className="text-xs font-mono text-slate-500 mt-1">
-                Upload your first class recording link using the form above.
+                Check your filters or add a recording using the form above.
               </p>
             </div>
           ) : (
@@ -2456,7 +2462,7 @@ const LiveClass = () => {
 
     {/* ── PREVIEW MODAL ────────────────────────────────────────── */}
     {previewClass && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+          <Modal label="Class preview" onDismiss={() => setPreviewClass(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
             <div className="bg-ink border border-white/15 rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
               <div className="flex items-center justify-between p-4 border-b border-white/10">
                 <div className="flex items-center gap-2">
@@ -2524,12 +2530,12 @@ const LiveClass = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </Modal>
         )}
 
         {/* ── MANAGE ACCESS MODAL ────────────────────────────────────── */}
         {accessModalClass && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+          <Modal label="Manage class access" onDismiss={() => setAccessModalClass(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
             <div className="bg-ink border border-white/15 rounded-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between p-5 border-b border-white/10 bg-white/[0.02]">
@@ -2613,7 +2619,7 @@ const LiveClass = () => {
                         type="number"
                         min="1"
                         max="999"
-                        value={modalMaxViews}
+                        aria-label="Maximum views" value={modalMaxViews}
                         onChange={(e) => setModalMaxViews(Math.max(1, parseInt(e.target.value) || 1))}
                         className="w-20 bg-ink border border-white/20 rounded-lg px-2.5 py-1 text-xs font-mono text-white text-center focus:outline-none focus:border-cyan-400"
                       />
@@ -2769,7 +2775,7 @@ const LiveClass = () => {
                         <input
                           type="text"
                           placeholder="Search by student index (e.g. STU-2025-) or name..."
-                          value={studentSearch}
+                          aria-label="Search students" value={studentSearch}
                           onChange={(e) => setStudentSearch(e.target.value)}
                           className="w-full bg-ink border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                         />
@@ -2777,7 +2783,7 @@ const LiveClass = () => {
 
                       {uniqueStudentBatches.length > 0 && (
                         <select
-                          value={studentBatchFilter}
+                          aria-label="Student batch" value={studentBatchFilter}
                           onChange={(e) => setStudentBatchFilter(e.target.value)}
                           className="bg-ink border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none focus:border-amber-400"
                         >
@@ -2794,7 +2800,7 @@ const LiveClass = () => {
                       <input
                         type="text"
                         placeholder="Or enter custom index number (e.g. STU-2025-0015)..."
-                        value={manualIndexInput}
+                        aria-label="Student index number" value={manualIndexInput}
                         onChange={(e) => setManualIndexInput(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
@@ -2946,7 +2952,7 @@ const LiveClass = () => {
                 </button>
               </div>
             </div>
-          </div>
+          </Modal>
         )}
       </main>
     </div>

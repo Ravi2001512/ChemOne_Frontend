@@ -1,3 +1,4 @@
+import { LoadError } from "../../components/lms/Surface"
 import { useEffect, useState } from 'react';
 import { CreditCard, Landmark, Loader2, Save, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,6 +22,7 @@ const EMPTY_SETTINGS = {
 const PaymentSettings = () => {
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
   const [paymentSlipStorageEnabled, setPaymentSlipStorageEnabled] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -39,7 +41,7 @@ const PaymentSettings = () => {
         });
         setPaymentSlipStorageEnabled(res.data.paymentSlipStorageEnabled);
       } catch (err) {
-        toast.error(err.response?.data?.message || 'Unable to load payment settings.');
+        setLoadError(err.response?.data?.message || 'Unable to load payment settings.');
       } finally {
         setLoading(false);
       }
@@ -80,8 +82,13 @@ const PaymentSettings = () => {
     }
   };
 
+  if (loadError || loading) return <div><AdminNavbar/><main className="max-w-4xl mx-auto p-6">
+    {loading ? <div className="lm-skeleton" role="status" aria-label="Loading payment settings"/>
+      : <LoadError message={loadError} retry={() => window.location.reload()}/>}
+  </main></div>
+
   return (
-    <div className="min-h-screen bg-ink text-slate-100 pb-16">
+    <div className="lm-page min-h-screen bg-ink text-slate-100 pb-16">
       <AdminNavbar />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">

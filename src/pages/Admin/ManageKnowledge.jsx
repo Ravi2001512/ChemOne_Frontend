@@ -1,3 +1,4 @@
+import { LoadError } from "../../components/lms/Surface"
 import React, { useState, useEffect } from "react";
 import AdminNavbar from "../../components/AdminNavbar";
 import API from "../../services/api";
@@ -16,6 +17,7 @@ import {
 } from "react-icons/fi";
 
 const ManageKnowledge = () => {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -28,8 +30,10 @@ const ManageKnowledge = () => {
   const fetchKnowledge = async () => {
     try {
       const res = await API.get("/admin/knowledge");
+      setLoadFailed(false);
       setFiles(res.data.data);
     } catch (error) {
+      setLoadFailed(true);
       console.error("Error fetching knowledge base:", error);
     } finally {
       setLoading(false);
@@ -141,9 +145,9 @@ const ManageKnowledge = () => {
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="lm-page min-h-screen bg-gray-50">
         <AdminNavbar />
-        <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
+        <div className="max-w-md mx-4 sm:mx-auto mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
           <div className="flex flex-col items-center text-center">
             <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-6">
               <FiLock size={32} />
@@ -154,9 +158,9 @@ const ManageKnowledge = () => {
             <form onSubmit={handleSecretSubmit} className="w-full">
               <div className="relative mb-4">
                 <input
-                  type={showKey ? "text" : "password"}
+                  aria-label="Knowledge base secret key" type={showKey ? "text" : "password"}
                   placeholder="Enter secret key..."
-                  className={`w-full px-4 py-3 pr-12 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all text-gray-900 ${
+                  className={`w-full px-4 py-3 pr-14 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all text-gray-900 ${
                     error ? "border-red-300 ring-2 ring-red-100" : "border-gray-200"
                   }`}
                   value={secretKeyInput}
@@ -165,8 +169,8 @@ const ManageKnowledge = () => {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  onClick={() => setShowKey(!showKey)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                  aria-label={showKey ? "Hide key" : "Show key"} onClick={() => setShowKey(!showKey)}
                 >
                   {showKey ? <FiEyeOff size={20} /> : <FiEye size={20} />}
                 </button>
@@ -194,14 +198,14 @@ const ManageKnowledge = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="lm-page min-h-screen bg-gray-50">
       <AdminNavbar />
 
       <div className="max-w-6xl mx-auto p-6">
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Knowledge Base</h1>
-            <p className="text-gray-500 mt-1">Manage the PDFs that power your ChemFriend AI 🧪</p>
+            <p className="text-gray-500 mt-1">Manage the PDFs that power your ChemFriend AI </p>
           </div>
         </div>
 
@@ -246,10 +250,10 @@ const ManageKnowledge = () => {
         {/* Files List */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-            <h2 className="font-semibold text-gray-700">Indexed Knowledge Sources ({files.length})</h2>
+            <h2 className="font-semibold text-gray-700">Indexed knowledge sources {!loadFailed && !loading && ("(" + files.length + ")")}</h2>
           </div>
 
-          {loading ? (
+          {loadFailed ? <LoadError message="Unable to load knowledge sources." retry={fetchKnowledge}/> : loading ? (
             <div className="p-12 text-center">
               <FiLoader className="w-8 h-8 text-indigo-600 animate-spin mx-auto mb-4" />
               <p className="text-gray-500">Loading knowledge base...</p>

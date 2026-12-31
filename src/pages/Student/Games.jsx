@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import StudentNavbar from '../../components/StudentNavbar';
 import API from '../../services/api';
 import { Trophy, X, Medal, Beaker, Zap } from 'lucide-react';
@@ -357,24 +357,30 @@ const LabGame = ({ onOpenLeaderboard }) => {
         setCurrentOptions(shuffled.slice(0, 4));
     }, []);
 
-    useEffect(() => { generateOptions(); }, [generateOptions]);
+    useEffect(() => {
+        const timer = setTimeout(() => generateOptions(), 0);
+        return () => clearTimeout(timer);
+    }, [generateOptions]);
+
+    const submitScore = useCallback(async (finalScore) => {
+        try {
+            await API.post('/games/score', { game: 'labgame', score: finalScore });
+            toast.success("ලකුණු සටහන් කර ගත්තා!");
+        } catch (error) { console.error("Error submitting score", error); }
+    }, []);
 
     useEffect(() => {
         if (timeLeft > 0 && !isGameOver) {
             const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
             return () => clearTimeout(timer);
         } else if (timeLeft === 0 && !isGameOver) {
-            setIsGameOver(true);
-            if (score > 0) submitScore(score);
+            const endTimer = setTimeout(() => {
+                setIsGameOver(true);
+                if (score > 0) submitScore(score);
+            }, 0);
+            return () => clearTimeout(endTimer);
         }
-    }, [timeLeft, isGameOver]);
-
-    const submitScore = async (finalScore) => {
-        try {
-            await API.post('/games/score', { game: 'labgame', score: finalScore });
-            toast.success("ලකුණු සටහන් කර ගත්තා!");
-        } catch (error) { console.error("Error submitting score", error); }
-    };
+    }, [timeLeft, isGameOver, score, submitScore]);
 
     const handleMix = (mix) => {
         setReaction(mix);
@@ -705,7 +711,8 @@ const OrganicCafe = ({ onOpenLeaderboard }) => {
     }, []);
 
     useEffect(() => {
-        loadNewCustomer();
+        const initial = setTimeout(() => loadNewCustomer(), 0);
+        return () => clearTimeout(initial);
     }, [loadNewCustomer]);
 
     useEffect(() => {
@@ -713,8 +720,11 @@ const OrganicCafe = ({ onOpenLeaderboard }) => {
             const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
             return () => clearTimeout(timer);
         } else if (timeLeft === 0 && !isGameOver) {
-            setIsGameOver(true);
-            if (score > 0) submitScore(score);
+            const endTimer = setTimeout(() => {
+                setIsGameOver(true);
+                if (score > 0) submitScore(score);
+            }, 0);
+            return () => clearTimeout(endTimer);
         }
     }, [timeLeft, isGameOver, score]);
 

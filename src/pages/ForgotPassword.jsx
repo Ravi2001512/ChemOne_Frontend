@@ -1,7 +1,19 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, ArrowLeft, CheckCircle2, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
+  Mail,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
 import API from "../services/api";
+import {
+  AuthField,
+  AuthSubmitButton,
+  CinematicAuthShell,
+} from "../components/lms/CinematicAuthShell";
 
 const ForgotPassword = () => {
   const [step, setStep] = useState(1);
@@ -37,7 +49,7 @@ const ForgotPassword = () => {
       setError("Please enter a valid email address.");
       return;
     }
-    
+
     try {
       setError("");
       if (step === 1) setLoading(true);
@@ -45,7 +57,7 @@ const ForgotPassword = () => {
 
       await API.post("/auth/forgot-password", { email });
       setStep(2);
-      setTimer(60); // 60 seconds cooldown
+      setTimer(60);
     } catch (err) {
       setError(
         err.response?.data?.message || "Failed to send reset link."
@@ -96,176 +108,144 @@ const ForgotPassword = () => {
     }
   };
 
+  const cardIcon = success ? CheckCircle2 : step === 1 ? KeyRound : ShieldCheck;
+  const title = success
+    ? "Password updated"
+    : step === 1
+      ? "Forgot your password?"
+      : "Verify & reset password";
+  const subtitle = success
+    ? "Your password has been updated. Returning to sign in…"
+    : step === 1
+      ? "Enter your email address to receive a verification code."
+      : `Enter the 6-digit verification code sent to ${email} and choose a new password.`;
+
   return (
-    <div className="font-grotesk min-h-screen flex items-center justify-center bg-ink p-4 relative overflow-hidden">
-      {/* Orbs */}
-      <div className="animate-float-orb w-[500px] h-[500px] absolute -top-[180px] -left-[150px] rounded-full blur-[80px] pointer-events-none bg-acid/5" />
-      <div className="animate-float-orb w-[380px] h-[380px] absolute -bottom-[120px] -right-[100px] rounded-full blur-[80px] pointer-events-none bg-indigo-500/10 [animation-delay:-7s]" />
-
-      {/* Main Card */}
-      <div className="animate-fade-slide relative z-10 w-full max-w-[440px] bg-ink/80 backdrop-blur-xl border border-white/10 rounded-2xl p-8 md:p-10 shadow-[0_40px_120px_rgba(0,0,0,0.7)]">
-        
-        <div className="flex items-center gap-2 mb-8 justify-center">
-          <div className="w-2 h-2 rounded-full bg-acid shadow-[0_0_10px_rgba(200,242,48,0.35)] animate-pulse-acid" />
-          <span className="font-mono text-[11px] text-sub tracking-widest uppercase">Security Portal // 03</span>
+    <CinematicAuthShell
+      icon={cardIcon}
+      title={title}
+      subtitle={subtitle}
+      error={error}
+      backTo="/login"
+      backLabel="Back to Sign In"
+      headlineTop="Recover your"
+      headlineAccent="ChemBridge."
+      description="Reset your password securely and get right back to your chemistry lessons."
+      mobileTagline="Secure account recovery."
+      headingId="forgot-heading"
+    >
+      {success ? (
+        <div className="cb-auth-success" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>Password updated successfully. Redirecting to Sign In…</span>
         </div>
+      ) : (
+        <form
+          className="cb-auth-form"
+          onSubmit={step === 1 ? handleSendOTP : handleResetPassword}
+        >
+          {step === 1 ? (
+            <AuthField
+              type="email"
+              label="Email address"
+              icon={Mail}
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
+              required
+            />
+          ) : (
+            <>
+              <AuthField
+                label="Verification code"
+                icon={KeyRound}
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="one-time-code"
+                placeholder="000000"
+                className="cb-auth-otp"
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
 
-        <div className="text-center mb-8">
-          <h2 className="font-bebas text-[3rem] text-white tracking-wider leading-none mb-2">
-            {success ? "SUCCESS" : "RESET PASS"}
-          </h2>
-          <p className="text-sub text-[13px]">
-            {success 
-              ? "Your access has been restored." 
-              : step === 1 
-                ? "Recover your chemistry dashboard" 
-                : "Enter the code sent to your email"}
-          </p>
-        </div>
-
-        {error && (
-          <div className="animate-shake font-mono flex items-start gap-2.5 bg-red-500/10 border border-red-500/25 text-red-400 text-[12px] rounded-lg p-3.5 mb-6">
-            <span className="opacity-70 shrink-0">!</span>
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success ? (
-          <div className="text-center py-4">
-            <div className="w-16 h-16 bg-acid/10 border border-acid/20 rounded-full flex items-center justify-center mx-auto mb-5">
-              <CheckCircle2 className="w-8 h-8 text-acid" />
-            </div>
-            <h3 className="text-white font-bold text-xl mb-2">Verification Complete</h3>
-            <p className="text-sub text-sm mb-8">Password has been updated. Secure protocols active.</p>
-            <div className="font-mono text-[10px] text-acid animate-pulse tracking-widest uppercase">
-              Redirecting to sign in...
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={step === 1 ? handleSendOTP : handleResetPassword} className="flex flex-col gap-5">
-            {step === 1 ? (
-              <div className="flex flex-col gap-1.5">
-                <label className="font-mono text-[10px] font-semibold tracking-widest uppercase text-sub">
-                  // email_address
-                </label>
-                <div className="relative group">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sub group-focus-within:text-acid transition-colors" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="input-acid"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
+              <div className="cb-auth-action-row">
+                <button
+                  type="button"
+                  className="cb-auth-text-btn"
+                  onClick={() => handleSendOTP()}
+                  disabled={timer > 0 || resending}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  {resending
+                    ? "Sending…"
+                    : timer > 0
+                      ? `Resend in ${timer}s`
+                      : "Resend code"}
+                </button>
+                <button
+                  type="button"
+                  className="cb-auth-text-btn"
+                  onClick={() => {
+                    setStep(1);
+                    setError("");
+                  }}
+                >
+                  Change email
+                </button>
               </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-mono text-[10px] font-semibold tracking-widest uppercase text-sub">
-                    // security_otp
-                  </label>
-                  <div className="relative group flex flex-col gap-2">
-                    <div className="relative w-full">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sub group-focus-within:text-acid transition-colors" />
-                      <input
-                        type="text"
-                        maxLength="6"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
-                        className="input-acid text-center tracking-[0.5em] font-mono"
-                        placeholder="000000"
-                        autoComplete="one-time-code"
-                        required
-                      />
-                    </div>
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => handleSendOTP()}
-                        disabled={timer > 0 || resending}
-                        className="font-mono text-[9px] text-sub hover:text-acid disabled:text-sub/40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5 uppercase tracking-widest"
-                      >
-                        {resending ? (
-                          <span className="animate-spin-cw w-2.5 h-2.5 border-2 border-sub/25 border-t-sub rounded-full" />
-                        ) : (
-                          <RotateCcw className="w-2.5 h-2.5" />
-                        )}
-                        {timer > 0 ? `Resend in ${timer}s` : "Resend OTP"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-mono text-[10px] font-semibold tracking-widest uppercase text-sub">
-                    // new_password
-                  </label>
-                  <div className="relative group">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sub group-focus-within:text-acid transition-colors" />
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="input-acid"
-                      placeholder="Min 6 characters"
-                      autoComplete="new-password"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-mono text-[10px] font-semibold tracking-widest uppercase text-sub">
-                    // confirm_password
-                  </label>
-                  <div className="relative group">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sub group-focus-within:text-acid transition-colors" />
-                    <input
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="input-acid"
-                      placeholder="Repeat password"
-                      autoComplete="new-password"
-                      required
-                    />
-                  </div>
-                </div>
-              </>
-            )}
+              <AuthField
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
 
-            <button type="submit" disabled={loading} className="btn-acid mt-2">
-              <div className="flex items-center justify-center gap-2.5 relative z-10">
-                {loading && <span className="animate-spin-cw w-3.5 h-3.5 border-2 border-black/25 border-t-black rounded-full" />}
-                {loading ? "PROCESSING..." : step === 1 ? "SEND OTP →" : "UPDATE PASSWORD →"}
-              </div>
-            </button>
-            
-            {step === 2 && (
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="font-mono text-[10px] text-sub hover:text-acid transition-colors flex items-center justify-center gap-1.5 uppercase tracking-widest"
-              >
-                <ArrowLeft className="w-3 h-3" /> back to email
-              </button>
-            )}
-          </form>
-        )}
+              <AuthField
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Re-enter your new password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
+            </>
+          )}
 
-        <div className="mt-8 pt-6 border-t border-white/5 text-center">
-          <Link
-            to="/login"
-            className="text-sub hover:text-white text-[13px] font-medium transition-colors flex items-center justify-center gap-1.5"
+          <AuthSubmitButton
+            loading={loading}
+            loadingText={step === 1 ? "Sending code..." : "Updating password..."}
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Sign In
-          </Link>
-        </div>
-      </div>
-    </div>
+            {step === 1 ? "Send Verification Code" : "Reset Password"}
+          </AuthSubmitButton>
+        </form>
+      )}
+
+      {success && (
+        <Link className="cb-auth-foot-link" to="/login">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Return to Sign In
+        </Link>
+      )}
+    </CinematicAuthShell>
   );
 };
 

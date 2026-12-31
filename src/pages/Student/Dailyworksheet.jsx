@@ -1,9 +1,11 @@
+import {PageHeader, LoadError} from "../../components/lms/Surface"
+import WorksheetDownload, {PdfIcon} from "../../components/lms/WorksheetDownload"
 import { useState, useEffect } from "react";
 import StudentNavbar from "../../components/StudentNavbar";
 import API from "../../services/api";
 import toast from 'react-hot-toast';
 import ConfirmationModal from '../../components/ConfirmationModal';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CheckCircle2, Lock, FileText, Search, Clock, Eye, Send, Trash2, CheckCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, CheckCircle2, Lock, FileText, Search, Clock, Eye, Send, Trash2, CheckCircle } from "lucide-react";
 
 const Dailyworksheet = () => {
     const [worksheets, setWorksheets] = useState([]);
@@ -194,26 +196,16 @@ const Dailyworksheet = () => {
     };
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black ">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black ">
             <StudentNavbar />
 
             <div className="max-w-7xl mx-auto p-4 lg:p-10 space-y-8">
-                {/* HEADER SECTION */}
-                <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-sm dark:shadow-none border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-6 overflow-hidden relative">
-                    <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-teal-50 rounded-full opacity-50 blur-3xl"></div>
-                    <div className="relative z-10">
-                        <div className="inline-flex items-center justify-center p-3 bg-teal-50 rounded-2xl mb-4 group ring-1 ring-teal-100">
-                            <CalendarIcon className="w-8 h-8 text-teal-600 transition-transform group-hover:rotate-12" />
-                        </div>
-                        <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Daily Worksheets</h1>
-                        <p className="text-slate-500 mt-2 text-lg font-medium">Navigate through your learning journey.</p>
-                    </div>
-
+                <PageHeader title="Daily Worksheets" description="Select a date to view worksheets and submit your answers.">
                     <div className="w-full md:w-96 relative z-10">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <Search className="h-5 w-5 text-slate-400" />
                         </div>
-                        <input
+                        <input aria-label="Search worksheets"
                             type="text"
                             placeholder="Search worksheets..."
                             value={searchTerm}
@@ -221,27 +213,26 @@ const Dailyworksheet = () => {
                             className="w-full pl-11 pr-4 py-4 bg-slate-50 dark:bg-slate-950/50 border border-slate-200 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all font-semibold"
                         />
                     </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                </PageHeader>
+                <div className="lm-planner">
                     {/* CALENDAR COLUMN */}
-                    <div className="lg:col-span-4 space-y-6">
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] shadow-sm dark:shadow-none border border-slate-100 lg:sticky lg:top-24">
+                    <div className="lm-date-column xl:col-span-4 space-y-6">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] shadow-sm dark:shadow-none border border-slate-100 xl:sticky xl:top-24">
                             <div className="flex items-center justify-between mb-8">
                                 <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                     {months[currentMonth]} <span className="text-slate-400 font-medium">{currentYear}</span>
                                 </h3>
                                 <div className="flex gap-2">
-                                    <button onClick={prevMonth} className="p-2 hover:bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 transition-colors">
+                                    <button aria-label="Previous month" onClick={prevMonth} className="p-2 hover:bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 transition-colors">
                                         <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                                     </button>
-                                    <button onClick={nextMonth} className="p-2 hover:bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 transition-colors">
+                                    <button aria-label="Next month" onClick={nextMonth} className="p-2 hover:bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 transition-colors">
                                         <ChevronRight className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-7 gap-2 mb-4">
+                            <div className="lm-calendar mb-4">
                                 {days.map(day => (
                                     <div key={day} className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest py-2">
                                         {day}
@@ -260,7 +251,7 @@ const Dailyworksheet = () => {
                                     return (
                                         <button
                                             key={day}
-                                            onClick={() => setSelectedDate(new Date(currentYear, currentMonth, day))}
+                                            aria-current={today ? "date" : undefined} aria-pressed={selected} aria-label={months[currentMonth]+" "+day+(highlighted ? submitted ? ", submitted" : ", worksheet available" : "")} onClick={() => setSelectedDate(new Date(currentYear, currentMonth, day))}
                                             className={`
                                                 relative p-2 rounded-2xl transition-all duration-300 aspect-square flex flex-col items-center justify-center group
                                                 ${selected ? 'bg-teal-600 text-white shadow-lg shadow-teal-500/30 scale-105 z-10' : 'hover:bg-teal-50'}
@@ -297,15 +288,15 @@ const Dailyworksheet = () => {
                     </div>
 
                     {/* CONTENT COLUMN */}
-                    <div className="lg:col-span-8 space-y-6">
+                    <div className="space-y-6">
                         {/* SELECT DATE INFO */}
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] shadow-sm dark:shadow-none border border-slate-100 flex items-center justify-between overflow-hidden relative">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] shadow-sm dark:shadow-none border border-slate-100 flex flex-wrap gap-3 items-center justify-between overflow-hidden relative">
                             <div className="flex items-center gap-4 relative z-10">
                                 <div className="p-3 bg-teal-50 rounded-2xl">
                                     <Clock className="w-6 h-6 text-teal-600" />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{formatDate(selectedDate)}</h2>
+                                    <h2 className="lm-selected-date" aria-live="polite">{formatDate(selectedDate)}</h2>
                                     <div className="flex items-center gap-2">
                                         <p className="text-slate-400 text-sm font-semibold uppercase tracking-widest">{isTodayAllowed() ? "Viewing Today's Content" : "History View"}</p>
                                         {isTodayAllowed() && !isWithinTimeRange && (
@@ -322,7 +313,7 @@ const Dailyworksheet = () => {
                             )}
                         </div>
 
-                        {loading ? (
+                        {error && !loading ? <LoadError message={error} retry={fetchWorksheets}/> : loading ? (
                             <div className="space-y-4">
                                 {[1, 2].map(i => (
                                     <div key={i} className="animate-pulse bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-100 h-48"></div>
@@ -340,7 +331,7 @@ const Dailyworksheet = () => {
                                         </div>
 
                                         <div className="relative z-10">
-                                            <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+                                            <div className="space-y-4 mb-5">
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-3 mb-2">
                                                         <span className="text-xs font-black text-teal-600 bg-teal-50 px-3 py-1 rounded-full uppercase tracking-widest">
@@ -352,29 +343,27 @@ const Dailyworksheet = () => {
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3 group-hover:text-teal-700 transition-colors">
-                                                        {ws.fileName}
-                                                    </h3>
+                                                    <div className="lm-pdf-heading"><PdfIcon/><h3 className="lm-filename">{ws.fileName}</h3></div>
                                                     <p className="text-slate-500 leading-relaxed font-medium">
-                                                        {ws.notes || "Master the chemistry concepts through this hands-on daily challenge."}
+                                                        {ws.notes || "No notes provided."}
                                                     </p>
                                                 </div>
 
                                                 <div className="flex flex-col gap-3 min-w-[200px]">
                                                     {isTodayAllowed() && isWithinTimeRange ? (
-                                                        <a
+                                                        <div className="lm-pdf-links"><a
                                                             href={ws.fileUrl}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="flex items-center justify-center gap-3 bg-slate-900 text-white font-bold py-4 px-6 rounded-2xl hover:bg-teal-600 hover:shadow-lg hover:shadow-teal-500/30 active:scale-95 transition-all duration-300"
+                                                            className="flex items-center justify-center gap-3 bg-slate-900 text-white font-bold flex-1 py-3 px-2 rounded-2xl hover:bg-teal-600 hover:shadow-lg hover:shadow-teal-500/30 active:scale-95 transition-all duration-300"
                                                         >
-                                                            <Eye className="w-5 h-5" /> View Worksheet
-                                                        </a>
+                                                            <Eye className="w-5 h-5" /> View PDF
+                                                        </a><WorksheetDownload worksheet={ws}/></div>
                                                     ) : (
                                                         <div className="flex flex-col gap-1 items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold py-4 px-6 rounded-2xl cursor-not-allowed border border-slate-200">
                                                             <div className="flex items-center gap-2">
                                                                 <Lock className="w-4 h-4" />
-                                                                <span>{isTodayAllowed() && !isWithinTimeRange ? "Closed (4AM-12PM)" : "Access Locked"}</span>
+                                                                <span>{isTodayAllowed() && !isWithinTimeRange ? "Access closed" : "Access Locked"}</span>
                                                             </div>
                                                         </div>
                                                     )}
@@ -382,7 +371,7 @@ const Dailyworksheet = () => {
                                             </div>
 
                                             {/* ACTION FOOTER */}
-                                            <div className="pt-8 border-t border-slate-50 flex flex-col md:flex-row gap-4 items-center">
+                                            <div className="pt-5 border-t border-slate-50 flex flex-col md:flex-row gap-4 items-center">
                                                 {ws.mySubmission ? (
                                                     <div className="flex flex-wrap items-center gap-3 w-full">
                                                         <a
@@ -431,16 +420,16 @@ const Dailyworksheet = () => {
                                                             <input
                                                                 type="file"
                                                                 id={`upload-${ws._id}`}
-                                                                className="hidden"
+                                                                className="sr-only"
                                                                 onChange={(e) => handleFileUpload(e, ws._id)}
                                                                 accept=".pdf,image/*"
                                                             />
                                                             <label
                                                                 htmlFor={`upload-${ws._id}`}
-                                                                className={`w-full flex items-center justify-center gap-3 py-4 px-8 bg-emerald-100 text-emerald-700 font-black rounded-[1.5rem] border-2 border-emerald-200 border-dashed hover:bg-emerald-200 hover:border-emerald-300 transition-all cursor-pointer ${uploadingId === ws._id ? 'opacity-50 pointer-events-none' : ''}`}
+                                                                className={`lm-upload-answer ${uploadingId === ws._id ? 'opacity-50 pointer-events-none' : ''}`}
                                                             >
                                                                 {uploadingId === ws._id ? <div className="animate-spin rounded-full h-5 w-5 border-2 border-emerald-700 border-t-transparent" /> : <Send className="w-5 h-5" />}
-                                                                {uploadingId === ws._id ? 'SUBMITTING...' : 'UPLOAD YOUR ANSWER'}
+                                                                {uploadingId === ws._id ? 'Submitting…' : 'Upload your answer'}
                                                             </label>
                                                         </div>
                                                     ) : (
@@ -455,14 +444,14 @@ const Dailyworksheet = () => {
                                 ))}
                             </div>
                         ) : (
-                            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 border-dashed p-20 text-center flex flex-col items-center justify-center min-h-[500px] relative overflow-hidden">
+                            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 border-dashed p-20 text-center flex flex-col items-center justify-center min-h-[320px] relative overflow-hidden">
                                 <div className="absolute inset-0 bg-teal-50/10 opacity-50"></div>
-                                <div className="w-32 h-32 bg-teal-50/50 rounded-full flex items-center justify-center mb-8 relative z-10 group">
-                                    <FileText className="w-16 h-16 text-teal-200 group-hover:scale-110 transition-transform duration-500" />
+                                <div className="w-20 h-20 bg-teal-50 rounded-full flex items-center justify-center mb-8 relative z-10 group">
+                                    <FileText className="w-9 h-9 text-teal-200 group-hover:scale-110 transition-transform duration-500" />
                                 </div>
-                                <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3 relative z-10">No Worksheet Found</h3>
+                                <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3 relative z-10">No worksheet found</h3>
                                 <p className="text-slate-500 max-w-sm mx-auto font-medium relative z-10">
-                                    {isTodayAllowed()
+                                    {searchTerm ? "Try a different name or keyword." : isTodayAllowed()
                                         ? "There is no worksheet scheduled for today. Take a breather or review past lessons!"
                                         : "You didn't have any worksheets assigned for this specific date."}
                                 </p>

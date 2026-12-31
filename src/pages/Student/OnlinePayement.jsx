@@ -1,23 +1,18 @@
+import { Modal, LoadError, PageHeader } from "../../components/lms/Surface"
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StudentNavbar from '../../components/StudentNavbar';
 import API from '../../services/api';
 import {
-  CreditCard,
   CheckCircle2,
   Clock,
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Receipt,
-  Wallet,
   Calendar,
-  Shield,
   Copy,
   Check,
   Banknote,
-  ArrowRight,
-  Info,
   X,
   Loader2,
   Upload,
@@ -68,6 +63,7 @@ const OnlinePayment = () => {
   const [pendingClassMonths, setPendingClassMonths] = useState([]);
   const [rejectedClassMonths, setRejectedClassMonths] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasConfig, setHasConfig] = useState(false);
   const [statusRefreshError, setStatusRefreshError] = useState('');
   const [selectedMonths, setSelectedMonths] = useState([]);
   const [selectedClassTypes, setSelectedClassTypes] = useState([]);
@@ -187,12 +183,12 @@ const OnlinePayment = () => {
         setPendingClassMonths(res.data.pendingClassMonths || legacyStatus(res.data.pendingMonths));
         setRejectedClassMonths(res.data.rejectedClassMonths || legacyStatus(res.data.rejectedMonths));
         setPaymentSlipStorageEnabled(res.data.paymentSlipStorageEnabled);
+        setHasConfig(true);
         setStatusRefreshError('');
       } catch (err) {
         if (active) {
           const message = err.response?.data?.message || 'Unable to refresh payment status.';
-          if (initialLoad) toast.error(message);
-          else setStatusRefreshError(message);
+          setStatusRefreshError(message);
         }
       } finally {
         refreshing = false;
@@ -316,497 +312,138 @@ const OnlinePayment = () => {
 
   if (!token || !currentUser) return null;
 
+  const selectedLabels = CLASS_TYPES.filter(({value}) => selectedClassTypes.includes(value))
+  const hasClasses = selectedClassTypes.length > 0
+  const hasMonths = selectedMonths.length > 0
+  const bankFields = [
+    ['Bank', bankDetails?.bankName],
+    ['Branch', bankDetails?.branch],
+    ['Account name', bankDetails?.accountName],
+    ['Account number', bankDetails?.accountNumber],
+  ]
+
   return (
-    <div className="min-h-screen bg-ink text-slate-100 pb-16 sm:pb-20">
+    <div className="lm-page min-h-screen">
       <StudentNavbar />
-
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
-        {/* ── HEADER ─────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                <Wallet className="w-3 h-3 mr-1" />
-                PAYMENT CENTER
-              </span>
-              <span className="text-[11px] sm:text-xs font-mono text-slate-400">
-                ChemBridge
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-3xl font-bebas tracking-wide text-white">
-              Online <span className="text-acid">Payments</span>
-            </h1>
-          </div>
-
-          {/* Quick Stats */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-3 py-1.5 rounded-xl border bg-emerald-500/10 border-emerald-500/30 text-xs font-mono text-emerald-300 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Paid: {paidCount}
-            </div>
-            {pendingCount > 0 && (
-              <div className="px-3 py-1.5 rounded-xl border bg-blue-500/10 border-blue-500/30 text-xs font-mono text-blue-300 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                In review: {pendingCount}
-              </div>
-            )}
-            <div className="px-3 py-1.5 rounded-xl border bg-white/5 border-white/10 text-xs font-mono text-slate-300 flex items-center gap-1.5">
-              <CreditCard className="w-3.5 h-3.5" />
-              {selectedClassTypes.length
-                ? `Rs. ${selectedClassFee.toLocaleString()} / month`
-                : 'Choose class options'}
-            </div>
-          </div>
-        </div>
-
-        {statusRefreshError ? (
-          <div className="mb-4 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-            {statusRefreshError} Payment status will retry automatically.
-          </div>
-        ) : (
-          <p className="mb-4 text-[10px] font-mono text-slate-500">
-            Payment approvals refresh automatically while this page is open.
-          </p>
-        )}
-
-        {!loading && !paymentSlipStorageEnabled && (
-          <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-200 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <span>
-              Payment slip uploads are temporarily unavailable. Please contact the academy.
-            </span>
-          </div>
-        )}
-
-        {/* ── INFO BANNER ────────────────────────────────────── */}
-        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-ink-lighter to-acid/5 border border-blue-500/20 relative overflow-hidden">
-          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-acid/5 blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 flex-shrink-0">
-              <Info className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-grotesk font-bold text-white mb-1">
-                Upload your payment slip
-              </h3>
-              <p className="text-xs font-grotesk text-slate-400 leading-relaxed">
-                Select one or more class options and unpaid months, transfer only
-                the selected class fees to the bank account below, then upload your
-                payment slip with your registered name and index
-                number. An admin will review it before your payment status updates.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* ── LEFT COLUMN: MONTH GRID ─────────────────────── */}
-          <div className="lg:col-span-2">
-            <div className="bg-ink-lighter border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold font-bebas tracking-wide text-white">
-                    Monthly Fees — {currentYear}
-                  </h2>
-                  <p className="text-xs font-mono text-slate-400">
-                    Select unpaid months to make payment
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-slate-400" />
-                  <span className="text-xs font-mono text-slate-400">
-                    {MONTH_NAMES[currentMonth]}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mb-5">
-                <p className="text-xs font-mono text-slate-400 mb-2 uppercase tracking-wider">
-                  Select class options — you can choose one, two, or all three
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {CLASS_TYPES.map(({ value, label }) => {
-                    const isSelected = selectedClassTypes.includes(value);
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => toggleClassType(value)}
-                        className={`p-3 rounded-xl border text-left transition-colors ${
-                          isSelected
-                            ? 'bg-acid/10 border-acid text-acid'
-                            : 'bg-white/[0.02] border-white/10 text-white hover:border-acid/50'
-                        }`}
-                      >
-                        <span className="flex items-center justify-between">
-                          <span className="font-grotesk font-bold">{label}</span>
-                          {isSelected && <Check className="w-4 h-4" />}
-                        </span>
-                        <span className="block mt-1 text-xs font-mono text-slate-400">
-                          Rs. {classFees[value].toLocaleString()} / month
-                        </span>
-                        {paidMonthsByClass[value].length > 0 && (
-                          <span className="block mt-2 text-[10px] font-mono text-emerald-300">
-                            Approved: {paidMonthsByClass[value]
-                              .map((month) => MONTH_NAMES[Number(month.slice(5, 7)) - 1].slice(0, 3))
-                              .join(', ')}
-                          </span>
-                        )}
+      <main className="lm-payment">
+        <PageHeader title="Online Payments" description="Review class fees and payment status.">
+          <span className="lm-pay-year"><Calendar size={17}/>{MONTH_NAMES[currentMonth]} {currentYear}</span>
+        </PageHeader>
+        {loading ? <div role="status" className="lm-skeleton" aria-label="Loading payment status"/> :
+          !hasConfig ? <LoadError message={statusRefreshError || 'Unable to load payment details.'} retry={() => window.location.reload()}/> :
+          <>
+            {statusRefreshError && <p role="alert" className="lms-alert"><AlertCircle size={18}/>
+              {statusRefreshError} Showing the last available status. Retrying automatically.
+            </p>}
+            <div className="lm-pay-grid">
+              <div>
+                <section className="lm-pay-section" aria-labelledby="class-heading">
+                  <h2 id="class-heading"><b>1</b>Select class</h2>
+                  <p>Choose one or more classes. Prices are per month.</p>
+                  <div className="lm-classes">
+                    {CLASS_TYPES.map(({value,label}) => {
+                      const selected = selectedClassTypes.includes(value)
+                      return <button key={value} type="button" aria-pressed={selected}
+                        onClick={() => toggleClassType(value)}>
+                        <strong>{label}<i>{selected && <Check size={13}/>}</i></strong>
+                        <span>Rs. {classFees[value].toLocaleString()}</span>
+                        {paidMonthsByClass[value].length > 0 && <small>Paid · {paidMonthsByClass[value]
+                          .map(key => MONTH_NAMES[Number(key.slice(5,7))-1].slice(0,3)).join(', ')}</small>}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="py-16 flex flex-col items-center justify-center">
-                  <div className="w-8 h-8 border-2 border-acid border-t-transparent rounded-full animate-spin mb-3" />
-                  <p className="text-xs font-mono text-slate-400">
-                    Loading payment status...
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {monthList.map((month) => {
-                    const isSelected = selectedMonths.includes(month.key);
-                    const isSelectable =
-                      selectedClassTypes.length > 0 &&
-                      !month.hasClassConflict &&
-                      !month.isFuture;
-
-                    return (
-                      <button
-                        key={month.key}
-                        disabled={!isSelectable && !isSelected}
-                        onClick={() => isSelectable && toggleMonth(month.key)}
-                        className={`relative group p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 text-left ${
-                          month.isPaid
-                            ? 'bg-emerald-500/5 border-emerald-500/30 cursor-default'
-                            : month.isFuture
-                            ? 'bg-white/[0.02] border-white/5 cursor-not-allowed opacity-40'
-                            : month.hasClassConflict
-                            ? 'bg-blue-500/5 border-blue-500/30 cursor-not-allowed'
-                            : !selectedClassTypes.length
-                            ? 'bg-white/[0.02] border-white/5 cursor-not-allowed opacity-50'
-                            : month.isPending
-                            ? 'bg-blue-500/5 border-blue-500/30 cursor-default'
-                            : isSelected
-                            ? 'bg-acid/10 border-acid shadow-lg shadow-acid/10 ring-1 ring-acid/50'
-                            : month.isRejected
-                            ? 'bg-rose-500/5 border-rose-500/30 hover:border-acid/50 hover:bg-acid/5 cursor-pointer'
-                            : month.isCurrent
-                            ? 'bg-amber-500/5 border-amber-500/30 hover:border-acid/50 hover:bg-acid/5 cursor-pointer'
-                            : 'bg-white/[0.02] border-white/10 hover:border-acid/50 hover:bg-acid/5 cursor-pointer'
-                        }`}
-                      >
-                        {/* Status indicator dot */}
-                        <div className="flex items-center justify-between mb-2">
-                          <span
-                            className={`w-2 h-2 rounded-full ${
-                              month.isPaid
-                                ? 'bg-emerald-400'
-                                : month.hasClassConflict
-                                  ? 'bg-blue-400'
-                                  : !selectedClassTypes.length
-                                  ? 'bg-slate-600'
-                                : month.isPending
-                                ? 'bg-blue-400'
-                                : month.isCurrent
-                                ? 'bg-amber-400 animate-pulse'
-                                : month.isFuture
-                                ? 'bg-slate-600'
-                                : 'bg-red-400'
-                            }`}
-                          />
-                          {month.isPaid && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          )}
-                          {isSelected && (
-                            <div className="w-4 h-4 rounded-full bg-acid flex items-center justify-center">
-                              <Check className="w-3 h-3 text-ink" />
-                            </div>
-                          )}
-                          {month.isCurrent &&
-                            !month.isPaid &&
-                            !month.hasClassConflict &&
-                            !month.isRejected &&
-                            !isSelected && (
-                            <span className="text-[9px] font-mono tracking-wider uppercase text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                              NOW
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Month name */}
-                        <p
-                          className={`font-grotesk font-bold text-sm ${
-                            month.isPaid
-                              ? 'text-emerald-300'
-                              : month.hasClassConflict
-                              ? 'text-blue-300'
-                              : !selectedClassTypes.length
-                              ? 'text-slate-500'
-                              : month.isPending
-                              ? 'text-blue-300'
-                              : isSelected
-                              ? 'text-acid'
-                              : month.isRejected
-                              ? 'text-rose-300'
-                              : month.isFuture
-                              ? 'text-slate-600'
-                              : 'text-white'
-                          }`}
-                        >
-                          {month.name}
-                        </p>
-
-                        {/* Status label */}
-                        <p
-                          className={`text-[10px] font-mono mt-1 ${
-                            month.isPaid
-                              ? 'text-emerald-400/70'
-                              : month.hasClassConflict
-                              ? 'text-blue-400/70'
-                              : !selectedClassTypes.length
-                              ? 'text-slate-500'
-                              : month.isPending
-                              ? 'text-blue-400/70'
-                              : isSelected
-                              ? 'text-acid/70'
-                              : month.isRejected
-                              ? 'text-rose-400/70'
-                              : month.isFuture
-                              ? 'text-slate-600'
-                              : month.isCurrent
-                              ? 'text-amber-400/70'
-                              : 'text-red-400/70'
-                          }`}
-                        >
-                          {month.isPaid
-                            ? '✓ Paid'
-                            : month.hasClassConflict
-                            ? 'Some selected class already paid / in review'
-                            : !selectedClassTypes.length
-                            ? 'Select class options first'
-                            : month.isPending
-                            ? 'Under review'
-                            : month.isRejected
-                            ? 'Slip rejected — resubmit'
-                            : month.isFuture
-                            ? 'Upcoming'
-                            : isSelected
-                            ? 'Selected'
-                            : month.isCurrent
-                            ? 'Current'
-                            : 'Unpaid'}
-                        </p>
-
-                        {/* Price */}
-                        {selectedClassTypes.length > 0 && !month.isFuture && (
-                          <p className="text-[11px] font-mono text-slate-500 mt-1">
-                            Rs. {selectedClassFee.toLocaleString()}
-                          </p>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* ── Selection Summary Bar ── */}
-              {selectedMonths.length > 0 && (
-                <div className="mt-5 p-4 rounded-xl bg-acid/5 border border-acid/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-grotesk font-bold text-white">
-                      {selectedMonths.length} month
-                      {selectedMonths.length > 1 ? 's' : ''} selected
-                    </p>
-                    <p className="text-xs font-mono text-slate-400">
-                      Total:{' '}
-                      <span className="text-acid font-bold">
-                        Rs. {totalSelected.toLocaleString()}
-                      </span>
-                    </p>
+                    })}
                   </div>
-                  <button
-                    onClick={() => setShowPayModal(true)}
-                    disabled={!paymentSlipStorageEnabled}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-acid text-ink rounded-xl font-grotesk font-bold text-sm transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-acid/20 w-full sm:w-auto justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Banknote className="w-4 h-4" />
-                    Upload payment slip
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ── RIGHT COLUMN: BANK DETAILS & SUMMARY ───────── */}
-          <div className="space-y-5">
-            {/* Bank Transfer Details Card */}
-            <div className="bg-ink-lighter border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl">
-              <button
-                onClick={() => setShowBankDetails(!showBankDetails)}
-                className="w-full flex items-center justify-between mb-0"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                    <Banknote className="w-5 h-5" />
-                  </div>
-                  <div className="text-left">
-                    <h3 className="text-sm font-grotesk font-bold text-white">
-                      Bank Transfer Details
-                    </h3>
-                    <p className="text-[10px] font-mono text-slate-400">
-                      Click to {showBankDetails ? 'hide' : 'show'}
-                    </p>
-                  </div>
-                </div>
-                {showBankDetails ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
-                )}
-              </button>
-
-              {showBankDetails && (
-                <div className="mt-4 space-y-3 animate-in slide-in-from-top duration-200">
-                  {[
-                    { label: 'Bank', value: bankDetails.bankName, field: 'bank' },
-                    { label: 'Branch', value: bankDetails.branch, field: 'branch' },
-                    {
-                      label: 'Account Name',
-                      value: bankDetails.accountName,
-                      field: 'name',
-                    },
-                    {
-                      label: 'Account No.',
-                      value: bankDetails.accountNumber,
-                      field: 'account',
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.field}
-                      className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/5"
-                    >
-                      <div>
-                        <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-                          {item.label}
-                        </p>
-                        <p className="text-sm font-grotesk font-semibold text-white">
-                          {item.value}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => copyToClipboard(item.value, item.field)}
-                        className="p-1.5 rounded-lg hover:bg-white/5 transition-colors text-slate-400 hover:text-acid"
-                      >
-                        {copied === item.field ? (
-                          <Check className="w-4 h-4 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </button>
+                </section>
+                <section className="lm-pay-section" aria-labelledby="month-heading">
+                  <h2 id="month-heading"><b>2</b>Select payment months</h2>
+                  {hasClasses ? <>
+                    <p>Choose unpaid months for the selected classes. Changing classes clears these selections.</p>
+                    <div className="lm-months">
+                      {monthList.map(month => {
+                        const isSelected = selectedMonths.includes(month.key)
+                        const isSelectable = selectedClassTypes.length > 0 && !month.hasClassConflict && !month.isFuture
+                        const status = month.isPaid ? 'Paid' : month.isPending ? 'In review'
+                          : month.hasClassConflict ? 'Part paid' : month.isFuture ? 'Upcoming'
+                          : isSelected ? 'Selected' : month.isRejected ? 'Rejected'
+                          : month.isCurrent ? 'Current' : 'Unpaid'
+                        return <button type="button" key={month.key} data-status={status}
+                          aria-pressed={isSelected} disabled={!isSelectable && !isSelected}
+                          onClick={() => isSelectable && toggleMonth(month.key)}>
+                          <strong>{month.name}</strong>
+                          <small>{isSelected && isSelectable && <Check size={13}/>}{status}</small>
+                        </button>
+                      })}
                     </div>
-                  ))}
-
-                  <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 text-[11px] font-mono text-amber-300/80">
-                    <AlertCircle className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" />
-                    Include your Index Number (
-                    <span className="text-amber-200 font-bold">
-                      {currentUser?.indexNumber || 'N/A'}
-                    </span>
-                    ) as the payment reference.
+                    {monthList.some(m => m.hasClassConflict && !m.isPaid) &&
+                      <p>Months with a paid or pending class are unavailable for this combination. Select just the unpaid classes to see eligible months.</p>}
+                  </> : <p className="lm-month-note"><Calendar size={17}/>Select a class to see available months.</p>}
+                </section>
+              </div>
+              <div>
+                <section className="lm-pay-section" aria-labelledby="summary-heading">
+                  <h2 id="summary-heading"><b>3</b>Payment summary</h2>
+                  <div className="lm-pay-badges">
+                    <span><CheckCircle2 size={15}/>{paidCount} paid</span>
+                    {pendingCount > 0 && <span><Clock size={15}/>{pendingCount} in review</span>}
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Payment Summary Card */}
-            <div className="bg-ink-lighter border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-acid/10 border border-acid/30 flex items-center justify-center text-acid">
-                  <Receipt className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-grotesk font-bold text-white">
-                    Payment Summary
-                  </h3>
-                  <p className="text-[10px] font-mono text-slate-400">
-                    {currentYear} academic year
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="flex justify-between items-center p-2.5 rounded-lg bg-white/[0.03]">
-                  <span className="text-xs font-mono text-slate-400">
-                    Student ID
-                  </span>
-                  <span className="text-xs font-mono text-acid font-bold">
-                    {currentUser?.indexNumber || 'N/A'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-2.5 rounded-lg bg-white/[0.03]">
-                  <span className="text-xs font-mono text-slate-400">Batch</span>
-                  <span className="text-xs font-mono text-white font-semibold">
-                    {currentUser?.batch || 'N/A'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-2.5 rounded-lg bg-white/[0.03]">
-                  <span className="text-xs font-mono text-slate-400">
-                    Selected classes / month
-                  </span>
-                  <span className="text-xs font-mono text-white font-semibold">
-                    {selectedClassTypes.length
-                      ? `Rs. ${selectedClassFee.toLocaleString()}`
-                      : 'None selected'}
-                  </span>
-                </div>
-
-                <div className="h-px bg-white/10 my-1" />
-
-                <div className="flex justify-between items-center p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
-                  <span className="text-xs font-mono text-emerald-300">
-                    Fully paid months
-                  </span>
-                  <span className="text-xs font-mono text-emerald-300 font-bold">
-                    {paidCount}
-                  </span>
-                </div>
-
+                  <dl>
+                    <div><dt>Student ID</dt><dd>{currentUser?.indexNumber || 'N/A'}</dd></div>
+                    <div><dt>Batch</dt><dd>{currentUser?.batch || 'N/A'}</dd></div>
+                    {hasClasses && <>
+                      <div><dt>Classes</dt><dd>{selectedLabels.map(item => item.label).join(', ')}</dd></div>
+                      <div><dt>Monthly fee</dt><dd>Rs. {selectedClassFee.toLocaleString()}</dd></div>
+                      <div><dt>Months</dt><dd>{hasMonths ? monthList.filter(m => selectedMonths.includes(m.key))
+                        .map(m => m.name.slice(0,3)).join(', ') : 'None selected'}</dd></div>
+                    </>}
+                    <div className="lm-total" aria-live="polite"><dt>Total payable</dt><dd>Rs. {totalSelected.toLocaleString()}</dd></div>
+                  </dl>
+                  <p>Payment status refreshes automatically.</p>
+                </section>
+                <section className="lm-pay-section" aria-labelledby="bank-heading">
+                  <h2 id="bank-heading"><b>4</b>Bank details &amp; slip</h2>
+                  {!paymentSlipStorageEnabled && <p className="lm-unavailable">
+                    <AlertCircle size={18}/>Payment slip uploads are unavailable. Contact the academy for assistance.
+                  </p>}
+                  <button type="button" className="lm-bank-toggle" aria-expanded={showBankDetails}
+                    aria-controls="lm-bank-info" onClick={() => setShowBankDetails(!showBankDetails)}>
+                    <Banknote size={18}/>Bank transfer details
+                    {showBankDetails ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+                  </button>
+                  <div id="lm-bank-info" hidden={!showBankDetails}>
+                    <dl>
+                      {bankFields.map(([label,value]) => <div key={label}>
+                        <dt>{label}</dt><dd>{value || 'Unavailable'}</dd>
+                        {value && <button type="button" className="lms-icon" aria-label={'Copy '+label}
+                          onClick={() => copyToClipboard(value,label)}>
+                          {copied === label ? <Check size={16}/> : <Copy size={16}/>}
+                        </button>}
+                      </div>)}
+                    </dl>
+                    <p>Payment reference · {currentUser?.indexNumber || 'Student index number'}</p>
+                  </div>
+                  {paymentSlipStorageEnabled && (hasMonths ? <>
+                    <p>Transfer the total shown using your index number as the reference. Your slip will be reviewed by an instructor.</p>
+                    <button type="button" onClick={() => setShowPayModal(true)} className="lms-button lms-primary w-full mt-4">
+                      <Upload size={17}/>Upload payment slip
+                    </button>
+                  </> : <p>Select a class and at least one month to continue.</p>)}
+                </section>
               </div>
             </div>
-
-            {/* Security Badge */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <Shield className="w-5 h-5 text-acid/50 flex-shrink-0" />
-              <p className="text-[10px] font-mono text-slate-500 leading-relaxed">
-                Only signed-in students can upload payment slips. Uploaded slips
-                are reviewed by an admin before months are marked paid.
-              </p>
-            </div>
-          </div>
-        </div>
-
+          </>}
       </main>
 
       {/* ── PAYMENT MODAL ────────────────────────────────── */}
-      {showPayModal && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      {showPayModal && paymentSlipStorageEnabled && (
+        <Modal label="Payment details" onDismiss={() => setShowPayModal(false)} className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setShowPayModal(false)}
           />
 
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="payment-slip-title"
-            className="relative bg-ink-lighter border border-white/10 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+            className="lm-slip-dialog relative bg-ink-lighter border border-white/10 rounded-2xl shadow-2xl w-full max-w-lg overflow-y-auto animate-in zoom-in-95 duration-200"
           >
-            <div className="sticky top-0 z-10 bg-ink-lighter border-b border-white/10 p-5 flex items-center justify-between rounded-t-2xl">
+            <div className="bg-ink-lighter border-b border-white/10 p-4 flex items-center justify-between rounded-t-2xl">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-acid/10 border border-acid/30 flex items-center justify-center text-acid">
                   <Upload className="w-5 h-5" />
@@ -816,7 +453,7 @@ const OnlinePayment = () => {
                     Upload payment slip
                   </h2>
                   <p className="text-[10px] font-mono text-slate-400">
-                    Submit your bank transfer for admin review
+                    Send your receipt for review.
                   </p>
                 </div>
               </div>
@@ -831,56 +468,15 @@ const OnlinePayment = () => {
             </div>
 
             <form onSubmit={handleSlipSubmit}>
-              <div className="p-5 space-y-5">
-                <div>
-                  <p className="text-xs font-mono text-slate-400 mb-2 uppercase tracking-wider">
-                    Classes
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedClassTypes.map((classType) => (
-                      <span
-                        key={classType}
-                        className="px-3 py-1.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-xs font-mono text-blue-200 font-semibold"
-                      >
-                        {CLASS_TYPES.find((item) => item.value === classType)?.label} — Rs.{' '}
-                        {classFees[classType].toLocaleString()} / month
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-xs font-mono text-slate-400 mb-2 uppercase tracking-wider">
-                    Months
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMonths.map((key) => {
-                      const [year, month] = key.split('-');
-                      const monthIdx = parseInt(month, 10) - 1;
-                      return (
-                        <span
-                          key={key}
-                          className="px-3 py-1.5 rounded-lg bg-acid/10 border border-acid/30 text-xs font-mono text-acid font-semibold"
-                        >
-                          {MONTH_NAMES[monthIdx]} {year}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-slate-400">
-                      Total amount
-                    </span>
-                    <span className="text-xl font-grotesk font-bold text-acid">
-                      Rs. {totalSelected.toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-mono text-slate-500 mt-1">
-                    {selectedMonths.length} month{selectedMonths.length === 1 ? '' : 's'} × Rs.{' '}
-                    {selectedClassFee.toLocaleString()} per selected-class total / month
-                  </p>
+              <div className="lm-slip-fields">
+                <div className="lm-slip-summary">
+                  <div><span>Total amount</span><strong>Rs. {totalSelected.toLocaleString()}</strong></div>
+                  <p>{selectedMonths.length} × Rs. {selectedClassFee.toLocaleString()} per month</p>
+                  <p>{selectedLabels.map(({value, label}) =>
+                    label + ' · Rs. ' + classFees[value].toLocaleString()
+                  ).join('  /  ')}</p>
+                  <p>{monthList.filter(m => selectedMonths.includes(m.key))
+                    .map(m => m.name.slice(0,3)).join(', ')} {currentYear}</p>
                 </div>
 
                 <label className="block">
@@ -940,7 +536,7 @@ const OnlinePayment = () => {
                         <FileText className="w-10 h-10 text-acid flex-shrink-0" />
                       )}
                       <div className="min-w-0">
-                        <p className="text-sm text-white truncate">{paymentSlip.name}</p>
+                        <p className="text-sm text-white">{paymentSlip.name}</p>
                         <p className="text-xs text-slate-400">
                           {(paymentSlip.size / (1024 * 1024)).toFixed(2)} MB
                         </p>
@@ -958,7 +554,7 @@ const OnlinePayment = () => {
                       </button>
                     </div>
                   ) : (
-                    <label className="flex flex-col items-center justify-center p-7 rounded-xl border-2 border-dashed border-white/10 hover:border-acid/30 hover:bg-acid/5 transition-all cursor-pointer">
+                    <label className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-white/10 hover:border-acid/30 hover:bg-acid/5 transition-all cursor-pointer">
                       <ImageIcon className="w-8 h-8 text-slate-500 mb-2" />
                       <span className="text-xs font-mono text-slate-300 text-center">
                         Choose a payment slip
@@ -970,17 +566,14 @@ const OnlinePayment = () => {
                         type="file"
                         accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                         onChange={handleSlipUpload}
-                        className="hidden"
+                        className="sr-only"
                       />
                     </label>
                   )}
-                  <p className="mt-2 text-[10px] text-slate-500">
-                    Upload the receipt after transferring the displayed amount to the academy account.
-                  </p>
                 </div>
               </div>
 
-              <div className="sticky bottom-0 z-10 bg-ink-lighter border-t border-white/10 p-5 flex flex-col sm:flex-row gap-3 rounded-b-2xl">
+              <div className="lm-slip-footer bg-ink-lighter border-t border-white/10 rounded-b-2xl">
                 <button
                   type="button"
                   onClick={() => setShowPayModal(false)}
@@ -1008,7 +601,7 @@ const OnlinePayment = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

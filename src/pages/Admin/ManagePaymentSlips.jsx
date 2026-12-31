@@ -1,3 +1,4 @@
+import { LoadError } from "../../components/lms/Surface"
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -37,6 +38,7 @@ const ManagePaymentSlips = () => {
   const [slipUrls, setSlipUrls] = useState({});
   const [visibleSlipId, setVisibleSlipId] = useState('');
   const [reviewNotes, setReviewNotes] = useState({});
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,12 +48,13 @@ const ManagePaymentSlips = () => {
     let active = true;
     const loadSubmissions = async () => {
       setLoading(true);
+      setLoadError('');
       try {
         const res = await API.get('/payments/admin/slips', { params: { status } });
         if (active) setSubmissions(res.data);
       } catch (err) {
         if (active) {
-          toast.error(err.response?.data?.message || 'Unable to load payment slips.');
+          setLoadError(err.response?.data?.message || 'Unable to load payment slips.');
         }
       } finally {
         if (active) setLoading(false);
@@ -126,7 +129,7 @@ const ManagePaymentSlips = () => {
   };
 
   return (
-    <div className="min-h-screen bg-ink text-slate-100 pb-16">
+    <div className="lm-page min-h-screen bg-ink text-slate-100 pb-16">
       <AdminNavbar />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -161,16 +164,16 @@ const ManagePaymentSlips = () => {
           Uploaded slips can be previewed here by admins. Secure viewing links expire after five minutes.
         </div>
 
-        {loading ? (
+        {loadError ? <LoadError message={loadError} retry={() => setReloadKey(n => n + 1)}/> : loading ? (
           <div className="py-20 flex justify-center">
             <Loader2 className="w-8 h-8 text-acid animate-spin" />
           </div>
         ) : submissions.length === 0 ? (
-          <div className="py-16 text-center rounded-2xl bg-ink-lighter border border-white/10">
+          <div className="lm-empty">
             <FileText className="w-10 h-10 text-slate-600 mx-auto mb-3" />
             <p className="font-grotesk text-white">No payment slips found</p>
             <p className="text-xs text-slate-500 mt-1">
-              New student uploads will appear here for verification.
+              {status === "pending" ? "New uploads awaiting review will appear here." : "There are no slips for this status."}
             </p>
           </div>
         ) : (
@@ -337,7 +340,7 @@ const ManagePaymentSlips = () => {
           </div>
         )}
 
-        <button
+        <button hidden={Boolean(loadError)}
           onClick={() => setReloadKey((key) => key + 1)}
           disabled={loading}
           className="mt-5 inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-white disabled:opacity-50"
