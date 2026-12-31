@@ -1,3 +1,4 @@
+import { LoadError } from "../../components/lms/Surface"
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Clock, CheckCircle2, ChevronRight, ChevronLeft, Flag, Trophy, Users } from 'lucide-react';
@@ -5,6 +6,25 @@ import StudentNavbar from '../../components/StudentNavbar';
 import API from '../../services/api';
 import toast from 'react-hot-toast';
 import ConfirmationModal from '../../components/ConfirmationModal';
+
+function Score({result}) {
+  const {score,totalMarks} = result
+  const valid = Number.isFinite(score) && Number.isFinite(totalMarks) && totalMarks > 0 && score >= 0 && score <= totalMarks
+  const percent = valid ? Math.round(score / totalMarks * 100) : null
+  return <div className="lm-score">
+    {valid && <div className="lm-score-ring">
+      <svg viewBox="0 0 100 100" fill="none" strokeWidth="7" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" stroke="var(--line)"/>
+        <circle cx="50" cy="50" r="44" stroke="var(--cyan)" pathLength="100"
+          strokeLinecap={percent ? 'round' : 'butt'} strokeDasharray={percent + ' 100'} transform="rotate(-90 50 50)"/>
+      </svg>
+      <strong>{percent}%<span className="sr-only"> of total marks</span></strong>
+    </div>}
+    <div><p>Your score</p>
+      <strong>{score ?? '—'} <span>/ {totalMarks ?? '—'}</span></strong>
+    </div>
+  </div>
+}
 
 const TakeSpotTest = () => {
   const { id } = useParams();
@@ -19,6 +39,7 @@ const TakeSpotTest = () => {
   const [isFinished, setIsFinished] = useState(false);
   const [finalScore, setFinalScore] = useState(null);
   const [startTime] = useState(Date.now());
+  const [boardStatus, setBoardStatus] = useState('loading');
   const [submissions, setSubmissions] = useState([]);
 
   // Modal state
@@ -40,11 +61,12 @@ const TakeSpotTest = () => {
     const fetchSubmissions = async () => {
       try {
         const response = await API.get(`/tests/${id}/submissions`);
-        if (response.data.success) {
+        if (response.data.success && Array.isArray(response.data.submissions)) {
           setSubmissions(response.data.submissions);
-        }
+          setBoardStatus('ready');
+        } else setBoardStatus('unavailable');
       } catch (error) {
-        console.error("Error fetching submissions:", error);
+        setBoardStatus(error.response?.status === 403 ? 'restricted' : 'unavailable');
       }
     };
 
@@ -75,7 +97,6 @@ const TakeSpotTest = () => {
         }
       } catch (error) {
         console.error("Error fetching test:", error);
-        toast.error("Failed to load test");
       } finally {
         setLoading(false);
       }
@@ -170,14 +191,14 @@ const TakeSpotTest = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+      <div className="lm-page min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent mb-4"></div>
       </div>
     );
   }
 
   const Leaderboard = () => (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl p-6 sticky top-28">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl p-6 sticky top-48">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-xl relative">
@@ -189,13 +210,18 @@ const TakeSpotTest = () => {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white">Live Leaderboard</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{submissions.length} Students Completed</p>
+            <p className="lms-note">{boardStatus === 'ready' && submissions.length > 0
+              ? submissions.length + (submissions.length === 1 ? ' submission' : ' submissions')
+              : boardStatus === 'restricted' ? 'Restricted access' : 'Refreshes automatically'}</p>
           </div>
         </div>
       </div>
       
       <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-        {submissions.length > 0 ? submissions.map((sub, idx) => (
+        {boardStatus === 'restricted' ? <p className="lms-note">Rankings are not available for this account.</p> :
+         boardStatus === 'unavailable' ? <p className="lms-note">Rankings couldn’t refresh. Trying again shortly.</p> :
+         boardStatus === 'loading' ? <p role="status" className="lms-note">Loading rankings…</p> :
+         submissions.length > 0 ? submissions.map((sub, idx) => (
           <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 animate-in fade-in transition-all">
             <div className="flex items-center gap-3">
               <span className={`text-sm font-black w-5 ${idx === 0 ? 'text-yellow-500' : idx === 1 ? 'text-slate-400' : idx === 2 ? 'text-amber-600' : 'text-slate-400 dark:text-slate-600'}`}>
@@ -215,21 +241,26 @@ const TakeSpotTest = () => {
         )) : (
           <div className="text-center py-10 px-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
             <Users className="h-8 w-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">No completions yet.<br/>Be the first!</p>
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{isFinished ? 'Your submission is saved. Rankings will appear when available.' : 'Rankings will appear as results are received.'}</p>
           </div>
         )}
       </div>
     </div>
   );
 
+  if (!test) return <div><StudentNavbar/><main className="max-w-xl mx-auto p-6">
+    <LoadError message="Couldn’t load this test." retry={() => window.location.reload()} backTo="/student/spot-test" backLabel="Back to spot tests"/>
+  </main></div>
+
   const currentQuestion = test.questions[currentQuestionIndex];
+  const answered = answers.filter(answer => answer !== null).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="lm-page min-h-screen bg-slate-50 dark:bg-slate-950">
       <StudentNavbar />
       
-      {/* Test Progress & Timer Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-20 shadow-sm">
+      {!isFinished && (
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky lm-exam-bar z-20 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
             <div className="h-8 w-8 sm:h-10 sm:w-10 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-lg sm:rounded-xl flex items-center justify-center font-bold text-sm sm:text-base">
@@ -252,59 +283,30 @@ const TakeSpotTest = () => {
         
         {/* Progress Bar */}
         {test.testType === 'mcq' && (
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800">
+          <div role="progressbar" aria-label="Questions answered" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={test.questions.length} className="w-full h-1.5 bg-slate-100 dark:bg-slate-800">
             <div 
-              className="h-full bg-indigo-600 transition-all duration-300"
-              style={{ width: `${((currentQuestionIndex + (isFinished ? 1 : 0)) / test.questions.length) * 100}%` }}
+              className="h-full bg-cyan-400 transition-all duration-300"
+              style={{ width: `${(answered / test.questions.length) * 100}%` }}
             ></div>
           </div>
         )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+      )}
+      <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 xl:grid-cols-3 gap-8">
         {/* Left Column (Main Content) */}
-        <div className="lg:col-span-2">
+        <div className="xl:col-span-2">
           {isFinished ? (
-            <div className="text-center animate-in fade-in slide-in-from-bottom-4">
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl p-10 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-green-400 to-indigo-500"></div>
-                <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <CheckCircle2 className="h-12 w-12" />
-                </div>
-                <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
-                  {test?.testType === 'image' ? 'Resource Viewed!' : 'Test Completed!'}
-                </h2>
-                <p className="text-slate-500 dark:text-slate-400 mb-8">
-                  {test?.testType === 'image' 
-                    ? 'You have successfully viewed this resource material.' 
-                    : 'Your assessment has been successfully submitted for review.'}
-                </p>
-                
-                {test?.testType === 'mcq' && (
-                  <div className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 mb-8 flex justify-around shadow-inner">
-                    <div>
-                      <p className="text-xs text-slate-400 uppercase font-bold tracking-wider mb-1">Your Score</p>
-                      <p className="text-4xl font-black text-indigo-600 dark:text-indigo-400 shadow-sm">{finalScore?.score} / {finalScore?.totalMarks}</p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-3">
-                  {timeLeft > 0 && (
-                    <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 rounded-xl font-medium flex items-center justify-center gap-2">
-                      <Clock className="h-5 w-5" />
-                      <span>Test is still running for other students. Feel free to watch the live leaderboard!</span>
-                    </div>
-                  )}
-                  <button
-                    onClick={() => navigate('/student')}
-                    className="w-full bg-slate-900 dark:bg-slate-800 text-white font-bold py-4 rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors shadow-lg"
-                  >
-                    Back to Dashboard
-                  </button>
-                </div>
-              </div>
-            </div>
+            <section className="lm-completed">
+              <p className="lm-success"><CheckCircle2 size={18}/>{test.testType === 'image' ? 'Resource viewed' : 'Test submitted'}</p>
+              <h1>{test.title}</h1>
+              {test.testType === 'mcq' && finalScore && <Score result={finalScore}/>}
+              <p className="lms-note">Your {test.testType === 'image' ? 'view' : 'submission'} has been recorded.</p>
+              {test.publishedAt && timeLeft > 0 && (
+                <div className="lm-global-time"><Clock size={16}/>Competition time remaining <strong>{formatTime(timeLeft)}</strong></div>
+              )}
+              <button className="lms-button lms-primary" onClick={() => navigate('/student')}>Back to Dashboard</button>
+            </section>
           ) : test.testType === 'image' ? (
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in">
               <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/50">
@@ -344,38 +346,43 @@ const TakeSpotTest = () => {
                 <h2 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug mb-6 sm:mb-10">
                   {currentQuestion?.text}
                 </h2>
-|
                 <div className="space-y-3 sm:space-y-4">
                   {currentQuestion?.options.map((option, idx) => (
-                    <div 
-                      key={idx}
+                    <button type="button" key={idx} aria-pressed={answers[currentQuestionIndex] === idx}
                       onClick={() => handleOptionSelect(idx)}
-                      className={`group flex items-center p-4 sm:p-5 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${
+                      className={`lm-option w-full text-left group flex items-center p-4 sm:p-5 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${
                         answers[currentQuestionIndex] === idx 
                         ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/20 shadow-md transform -translate-y-0.5' 
                         : 'border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm mr-3 sm:mr-4 transition-colors shadow-sm flex-shrink-0 ${
+                      <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm mr-3 sm:mr-4 transition-colors shadow-sm flex-shrink-0 ${
                         answers[currentQuestionIndex] === idx 
                         ? 'bg-indigo-600 text-white' 
                         : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-100 dark:group-hover:bg-slate-700 border border-slate-200 dark:border-slate-600'
                       }`}>
                         {String.fromCharCode(65 + idx)}
-                      </div>
+                      </span>
                       <span className={`text-base sm:text-lg font-medium flex-1 ${answers[currentQuestionIndex] === idx ? 'text-indigo-900 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
                         {option}
                       </span>
                       {answers[currentQuestionIndex] === idx && (
                         <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600 dark:text-indigo-400 ml-2" />
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
 
+              <nav aria-label="Questions" className="lm-questions">
+                {answers.map((answer,index) => <button key={index} type="button"
+                  aria-label={'Question ' + (index+1) + (answer === null ? ', unanswered' : ', answered')}
+                  data-answered={answer !== null} aria-current={index === currentQuestionIndex ? 'step' : undefined}
+                  onClick={() => setCurrentQuestionIndex(index)}>{index+1}</button>)}
+              </nav>
+
               {/* Navigation Buttons */}
-              <div className="flex items-center justify-between pb-10">
+              <div className="flex flex-wrap gap-2 items-center justify-between pb-10">
                 <button
                   onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
                   disabled={currentQuestionIndex === 0}
@@ -391,7 +398,7 @@ const TakeSpotTest = () => {
                     disabled={isSubmitting}
                     className="bg-indigo-600 text-white px-10 py-4 rounded-xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 hover:shadow-indigo-300 dark:hover:bg-indigo-500 transition-all flex items-center gap-2"
                   >
-                    {isSubmitting ? 'Submitting...' : 'Complete Test'}
+                    {isSubmitting ? 'Submitting...' : 'Submit Test'}
                     {!isSubmitting && <CheckCircle2 className="h-5 w-5" />}
                   </button>
                 ) : (
@@ -409,7 +416,7 @@ const TakeSpotTest = () => {
         </div>
 
         {/* Right Column (Leaderboard) */}
-        <div className="lg:col-span-1">
+        <div className="xl:col-span-1">
           <Leaderboard />
         </div>
       </div>

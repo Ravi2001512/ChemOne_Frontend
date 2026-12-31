@@ -1,3 +1,4 @@
+import { LoadError, Modal } from "../../components/lms/Surface"
 import { useState, useEffect } from "react";
 import AdminNavbar from "../../components/AdminNavbar";
 import API from "../../services/api";
@@ -8,6 +9,7 @@ const ManageStudents = () => {
     const navigate = useNavigate();
     const [students, setStudents] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [error, setError] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
@@ -23,11 +25,12 @@ const ManageStudents = () => {
         try {
             setLoading(true);
             const response = await API.get("/auth/students");
+            setLoadFailed(false);
             setStudents(response.data);
             setError("");
         } catch (err) {
             console.error("Error fetching students:", err);
-            setError("Failed to load students. Please try again later.");
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -104,7 +107,7 @@ const ManageStudents = () => {
             }
         } catch (err) {
             console.error("Error fetching performance:", err);
-            //setError("Failed to load performance data.");
+            setError("Failed to load performance data.");
         } finally {
             setActionLoading(false);
         }
@@ -119,10 +122,10 @@ const ManageStudents = () => {
     const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black">
             <AdminNavbar />
 
-            <div className="max-w-7xl mx-auto p-6 lg:p-10 space-y-8">
+            <div className="lm-students max-w-7xl mx-auto p-6 lg:p-10 space-y-8">
                 {/* HEADER SECTION */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl sm:rounded-3xl shadow-sm dark:shadow-none border border-slate-100 dark:border-slate-800">
                     <div className="w-full">
@@ -148,7 +151,7 @@ const ManageStudents = () => {
                         </div>
                         <input
                             type="text"
-                            placeholder="Search by name, index, batch or email..."
+                            aria-label="Search by name, index, batch or email" placeholder="Search students…"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
@@ -157,7 +160,7 @@ const ManageStudents = () => {
                 </div>
 
                 {/* STATS CARDS */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div hidden={loading || loadFailed} className="lm-student-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 rounded-xl">
@@ -206,7 +209,7 @@ const ManageStudents = () => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <p className="font-medium text-sm">{successMessage}</p>
-                        <button onClick={() => setSuccessMessage("")} className="ml-auto text-emerald-500 hover:text-emerald-700 transition-colors">
+                        <button aria-label="Dismiss confirmation" onClick={() => setSuccessMessage("")} className="ml-auto text-emerald-500 hover:text-emerald-700 transition-colors">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                             </svg>
@@ -221,7 +224,7 @@ const ManageStudents = () => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <p className="font-medium text-sm">{error}</p>
-                        <button onClick={() => setError("")} className="ml-auto text-red-500 hover:text-red-700 transition-colors">
+                        <button aria-label="Dismiss error" onClick={() => setError("")} className="ml-auto text-red-500 hover:text-red-700 transition-colors">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                             </svg>
@@ -230,7 +233,7 @@ const ManageStudents = () => {
                 )}
 
                 {/* CONTENT AREA */}
-                {loading ? (
+                {loadFailed && !loading ? <LoadError message="Unable to load the student directory." retry={fetchStudents}/> : loading ? (
                     <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none animate-pulse space-y-4">
                         <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl w-full"></div>
                         <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl w-full"></div>
@@ -241,7 +244,7 @@ const ManageStudents = () => {
                 ) : (
                     <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none rounded-3xl overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left">
+                            <table className="lm-directory w-full text-left">
                                 <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800">
                                     <tr>
                                         <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Student Name</th>
@@ -258,7 +261,7 @@ const ManageStudents = () => {
                                     {filteredStudents.length > 0 ? (
                                         filteredStudents.map((student) => (
                                             <tr key={student._id} className={`transition-colors group ${student.isBlocked ? "bg-red-50/50 dark:bg-red-950/10" : "hover:bg-slate-50 dark:hover:bg-slate-950/50"}`}>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td data-label="Student" className="px-6 py-4 whitespace-nowrap">
                                                     <div className="flex items-center gap-3">
                                                         <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${student.isBlocked ? "bg-red-100 dark:bg-red-950/50 text-red-600" : "bg-blue-100 dark:bg-blue-950/50 text-blue-600"}`}>
                                                             {student.name?.charAt(0)?.toUpperCase()}
@@ -268,18 +271,18 @@ const ManageStudents = () => {
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td data-label="Index" className="px-6 py-4 whitespace-nowrap">
                                                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900">
                                                         {student.indexNumber || "N/A"}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td data-label="Batch" className="px-6 py-4 whitespace-nowrap">
                                                     <div className="text-sm text-slate-600 dark:text-slate-400 font-medium">Batch {student.batch || "N/A"}</div>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                                                <td data-label="Email" className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
                                                     {student.email}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                                                     {student.isBlocked ? (
                                                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900">
                                                             <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
@@ -292,7 +295,7 @@ const ManageStudents = () => {
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td data-label={currentMonth + " payments"} className="px-6 py-4 whitespace-nowrap">
                                                     {(() => {
                                                         const paidClasses = ["Theory", "Revision", "Paper"].filter(cls => 
                                                             student.paidMonths?.includes(`${currentMonth}-${cls}`)
@@ -322,11 +325,11 @@ const ManageStudents = () => {
                                                         );
                                                     })()}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                                                <td data-label="Registered" className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
                                                     {new Date(student.createdAt).toLocaleDateString()}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                    <div className="flex items-center justify-end gap-3">
+                                                <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-right">
+                                                    <div className="lm-student-actions flex items-center justify-end gap-3">
                                                         {/* Performance Button */}
                                                         <button
                                                             onClick={() => fetchPerformance(student)}
@@ -379,13 +382,13 @@ const ManageStudents = () => {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan="7" className="px-6 py-12 text-center">
+                                            <td colSpan="8" className="px-6 py-12 text-center">
                                                 <div className="flex flex-col items-center justify-center text-slate-400">
                                                     <svg className="w-12 h-12 mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                                     </svg>
-                                                    <p className="text-lg font-medium text-slate-600 dark:text-slate-400">No students found</p>
-                                                    <p className="text-sm">Try adjusting your search term.</p>
+                                                    <p className="text-lg font-medium text-slate-600 dark:text-slate-400">{searchTerm ? "No matching students" : "No students yet"}</p>
+                                                    <p className="text-sm">{searchTerm ? "Try another name, index number, batch or email." : "New accounts will appear in this directory."}</p>
                                                 </div>
                                             </td>
                                         </tr>
@@ -399,7 +402,7 @@ const ManageStudents = () => {
 
             {/* ═══════════════════════════════════ DELETE CONFIRMATION MODAL ═══════════════════════════════════ */}
             {deleteModal.open && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                <Modal label="Delete student account" onDismiss={() => setDeleteModal({ open: false, student: null })} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
                     <div
                         className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-fade-slide"
                     >
@@ -463,12 +466,12 @@ const ManageStudents = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* ═══════════════════════════════════ BLOCK / UNBLOCK MODAL ═══════════════════════════════════ */}
             {blockModal.open && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                <Modal label="Change account access" onDismiss={() => setBlockModal({ open: false, student: null })} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
                     <div
                         className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-fade-slide"
                     >
@@ -566,12 +569,12 @@ const ManageStudents = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* PERFORMANCE DETAILS MODAL */}
             {perfModal.open && perfModal.data && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+                <Modal label="Student performance" onDismiss={() => setPerfModal({ open: false, student: null, data: null })} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
                     <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-fade-slide">
 
                         <div className="p-8 bg-slate-900 text-white flex items-center justify-between">
@@ -657,7 +660,7 @@ const ManageStudents = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

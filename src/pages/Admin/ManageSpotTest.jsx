@@ -1,3 +1,4 @@
+import { PageHeader, LoadError, Modal } from "../../components/lms/Surface"
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, BookOpen, Clock, Layout, Trash2, Search, ArrowRight, MessageSquareCheck, FileEdit, Send, EyeOff, Trophy, Users, X, CheckCircle2, Flag, Upload } from 'lucide-react';
@@ -40,9 +41,9 @@ const ManageSpotTest = () => {
         const fetchTests = async () => {
             try {
                 const response = await API.get('/tests');
-                if (response.data.success) {
+                if (response.data.success && Array.isArray(response.data.tests)) {
                     setTests(response.data.tests);
-                }
+                } else setError('Unable to load spot tests.')
             } catch (error) {
                 console.error("Error fetching tests:", error);
                 setError("Failed to fetch published tests.");
@@ -66,7 +67,7 @@ const ManageSpotTest = () => {
                     await API.delete(`/tests/${id}`);
                     setTests(prev => prev.filter(t => t._id !== id));
                     toast.success("Assessment deleted successfully.", { id: deletingToast });
-                } catch (error) {
+                } catch {
                     toast.error("Failed to delete test.", { id: deletingToast });
                 }
             }
@@ -128,31 +129,22 @@ const ManageSpotTest = () => {
     );
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black">
             <AdminNavbar />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-                {/* Header section */}
-                <div className="md:flex md:items-center md:justify-between mb-8">
-                    <div className="flex-1 min-w-0">
-                        <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl sm:truncate tracking-tight flex items-center gap-3">
-                            <Layout className="text-indigo-600 h-10 w-10" />
-                            Manage Spot Tests
-                        </h2>
-                        <p className="mt-2 text-lg text-slate-600 dark:text-slate-400">
-                            Manage all assessments and monitor student performance.
-                        </p>
-                    </div>
+                <div className="mb-8">
+                    <PageHeader title="Manage Spot Tests" description="Publish assessments and review submissions.">
+                        <button className="lms-button lms-primary" onClick={() => navigate('/admin/spot-test/create')}><Plus size={18}/>Create spot test</button>
+                    </PageHeader>
                 </div>
-
-                {/* Stats summary */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+                <div hidden={loading || !!error} className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
                     <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-100 shadow-sm dark:shadow-none flex items-center gap-4">
                         <div className="bg-indigo-50 p-4 rounded-2xl text-indigo-600">
                             <Layout className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-sm font-medium text-slate-500">Total Assessments</p>
+                            <p className="text-sm font-medium text-slate-500">Total tests</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white">{tests.length}</p>
                         </div>
                     </div>
@@ -161,7 +153,7 @@ const ManageSpotTest = () => {
                             <MessageSquareCheck className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-sm font-medium text-slate-500">Live Assessments</p>
+                            <p className="text-sm font-medium text-slate-500">Published tests</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white">{tests.filter(t => t.isPublished).length}</p>
                         </div>
                     </div>
@@ -173,7 +165,7 @@ const ManageSpotTest = () => {
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <Search className="h-5 w-5 text-slate-400" />
                         </div>
-                        <input
+                        <input aria-label="Search by test title or batch"
                             type="text"
                             className="block w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl bg-slate-50 dark:bg-slate-950 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 dark:text-white transition-all font-medium"
                             placeholder="Search tests or batches..."
@@ -183,20 +175,10 @@ const ManageSpotTest = () => {
                     </div>
                 </div>
 
-                {error && (
-                    <div className="mb-8 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl flex items-center gap-3">
-                        <Trash2 className="h-5 w-5" />
-                        <p className="font-semibold">{error}</p>
-                    </div>
-                )}
-
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 shadow-sm dark:shadow-none">
-                        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent mb-4"></div>
-                        <p className="text-slate-500 font-medium font-dm">Syncing dashboard data...</p>
-                    </div>
-                ) : filteredTests.length > 0 ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                {error ? <LoadError message={error} retry={() => window.location.reload()}/> : loading ? (
+          <div className="lm-docs" role="status" aria-label="Loading tests">{[1,2,3].map(i => <div className="lm-skeleton" key={i}/>)}</div>
+        ) : filteredTests.length > 0 ? (
+                    <div className="lm-docs">
                         {filteredTests.map((test) => (
                             <div
                                 key={test._id}
@@ -229,8 +211,8 @@ const ManageSpotTest = () => {
                                                     ? (test.batch.includes('all') ? 'ALL STUDENTS' : test.batch.join('/'))
                                                     : test.batch}
                                             </span>
-                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${test.isPublished ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-amber-50 text-amber-600 border border-amber-100'}`}>
-                                                {test.isPublished ? 'Live' : 'Draft'}
+                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${test.isPublished ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                                                {test.isPublished ? 'Published' : 'Draft'}
                                             </span>
                                         </div>
                                     </div>
@@ -273,8 +255,8 @@ const ManageSpotTest = () => {
                                     </div>
                                 </div>
 
-                                <div className="px-6 py-4 bg-slate-50 dark:bg-slate-950 group-hover:bg-indigo-50 transition-colors flex items-center justify-between border-t border-slate-100">
-                                    <div className="flex gap-1.5">
+                                <div className="lm-actions px-6 py-4 bg-slate-50 dark:bg-slate-950 group-hover:bg-indigo-50 transition-colors flex items-center justify-between border-t border-slate-100">
+                                    <div className="flex flex-wrap gap-1.5">
                                         <button
                                             onClick={() => handleViewResults(test)}
                                             className="flex items-center gap-2 px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm dark:shadow-none"
@@ -316,15 +298,15 @@ const ManageSpotTest = () => {
                         <div className="bg-slate-50 dark:bg-slate-950 p-6 rounded-full mb-6 text-slate-300">
                             <BookOpen className="h-12 w-12" />
                         </div>
-                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">No Assessments Published</h3>
+                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">{searchQuery ? 'No matching spot tests' : 'No spot tests yet'}</h3>
                         <p className="text-slate-500 max-w-sm mx-auto mb-8 font-dm">
-                            Get started by creating your first spot test for your students.
+                            {searchQuery ? 'Try another title or batch.' : 'Create a test to get started.'}
                         </p>
                         <button
                             onClick={() => navigate('/admin/spot-test/create')}
                             className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 transition-all"
                         >
-                            Launch First Assessment
+                            Create a spot test
                         </button>
                     </div>
                 )}
@@ -332,8 +314,8 @@ const ManageSpotTest = () => {
 
             {/* Results Modal */}
             {selectedTest && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
-                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setSelectedTest(null)}></div>
+                <Modal label="Test results" onDismiss={() => setSelectedTest(null)} className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" aria-label="Close results" onClick={() => setSelectedTest(null)}></div>
 
                     <div className="relative bg-white dark:bg-slate-900 w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-modal-in max-h-[90vh] flex flex-col">
                         {/* Modal Header */}
@@ -431,7 +413,7 @@ const ManageSpotTest = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
 
             <ConfirmationModal

@@ -1,3 +1,4 @@
+import { LoadError } from "../../components/lms/Surface"
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import StudentNavbar from '../../components/StudentNavbar';
@@ -102,6 +103,7 @@ const StudentLiveClass = () => {
 
   const [classes, setClasses] = useState([]);
   const [selectedClass, setSelectedClass] = useState(null);
+  const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryTab, setCategoryTab] = useState('all'); // 'all', 'live', 'recordings'
@@ -116,6 +118,7 @@ const StudentLiveClass = () => {
       try {
         const res = await API.get('/live-classes');
         if (Array.isArray(res.data)) {
+          setOffline(false);
           setClasses(res.data);
           selectInitial(res.data);
           return;
@@ -135,8 +138,9 @@ const StudentLiveClass = () => {
         setLoading(false);
       }
 
+      setOffline(true);
       const cached = localStorage.getItem('chemone_live_classes');
-      const data = cached ? JSON.parse(cached) : DEFAULT_CLASSES;
+      const data = cached ? JSON.parse(cached) : [];
       setClasses(data);
       selectInitial(data);
     };
@@ -337,7 +341,7 @@ const StudentLiveClass = () => {
 
   if (!isRegisteredStudent) {
     return (
-      <div className="min-h-screen bg-ink flex flex-col items-center justify-center p-6 text-center">
+      <div className="lm-page min-h-screen bg-ink flex flex-col items-center justify-center p-6 text-center">
         <div className="w-12 h-12 border-2 border-acid border-t-transparent rounded-full animate-spin mb-4" />
         <p className="font-mono text-sm text-slate-300">Redirecting to login...</p>
         <p className="font-mono text-xs text-slate-500 mt-1">Website registered student access required.</p>
@@ -345,22 +349,27 @@ const StudentLiveClass = () => {
     );
   }
 
+  if (offline && !classes.length) return <div><StudentNavbar/><main className="mx-auto max-w-3xl p-6">
+    <LoadError message="Unable to refresh classes. No saved classes are available." retry={() => window.location.reload()}/>
+  </main></div>
+
   return (
-    <div className="min-h-screen bg-ink text-slate-100 pb-16 sm:pb-20">
+    <div className="lm-page min-h-screen bg-ink text-slate-100 pb-16 sm:pb-20">
       <StudentNavbar />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        {offline && <div className="mb-4"><LoadError message="Unable to refresh classes. Only cached classes can be shown." retry={() => window.location.reload()}/></div>}
         {/* Top Breadcrumb / Title & Quick Stats */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold tracking-wider bg-red-500/20 text-red-400 border border-red-500/30">
                 <Radio className="w-3 h-3 mr-1 animate-pulse" />
-                LIVE STREAM THEATER
+                Live classes
               </span>
               <span className="text-[11px] sm:text-xs font-mono text-slate-400">ChemBridge Studio</span>
             </div>
-            <h1 className="text-xl sm:text-3xl font-bebas tracking-wide text-white">
+            <h1 className="text-xl sm:text-3xl font-bold tracking-wide text-white">
               Chemistry <span className="text-acid">Live Class & Recordings</span>
             </h1>
           </div>
@@ -395,7 +404,7 @@ const StudentLiveClass = () => {
 
         {/* ── DATE-BASED TILE CARDS (TOP OF UI) ──────────────────── */}
         {dateGroups.length > 0 && (
-          <div className="mb-6 sm:mb-8 bg-ink-lighter border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
+          <div className="mb-6 sm:mb-8 bg-surface border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
                 <Calendar className="w-4 h-4 text-acid" />
@@ -432,7 +441,7 @@ const StudentLiveClass = () => {
                     }}
                     className={`group relative flex flex-col items-center justify-center text-center rounded-2xl p-4 border transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-b from-acid/15 to-purple-500/10 border-acid shadow-[0_0_24px_rgba(163,255,60,0.18)] -translate-y-0.5'
+                        ? 'bg-gradient-to-b from-acid/15 to-purple-500/10 border-acid shadow-sm -translate-y-0.5'
                         : hasLive
                           ? 'bg-red-500/[0.06] border-red-500/40 hover:border-red-400 hover:-translate-y-0.5'
                           : 'bg-ink/80 border-white/10 hover:border-purple-400/50 hover:bg-white/[0.04] hover:-translate-y-0.5'
@@ -499,7 +508,7 @@ const StudentLiveClass = () => {
           <div>
             {/* Player Container - Pure Black & Isolated Above Background Video (zIndex: 9999) */}
             <div
-              className="aspect-video min-h-[220px] sm:min-h-0 w-full rounded-xl sm:rounded-2xl overflow-hidden bg-black border-2 border-acid/40 shadow-[0_0_30px_rgba(163,255,60,0.25),0_0_60px_rgba(163,255,60,0.12)] relative flex items-center justify-center"
+              className="aspect-video min-h-[220px] sm:min-h-0 w-full rounded-xl sm:rounded-2xl overflow-hidden bg-black border-2 border-acid/40 shadow-sm relative flex items-center justify-center"
               style={{ zIndex: 9999 }}
             >
               {loading && !selectedClass ? (
@@ -602,7 +611,7 @@ const StudentLiveClass = () => {
 
             {/* Video Meta Info */}
             {selectedClass && (
-              <div className="mt-4 sm:mt-5 p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-ink-lighter border border-white/10 shadow-lg">
+              <div className="mt-4 sm:mt-5 p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-surface border border-white/10 shadow-lg">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     {selectedClass.status === 'live' ? (
@@ -704,10 +713,10 @@ const StudentLiveClass = () => {
         </div>
 
         {/* ── ALL SESSIONS & REPLAYS ──────────────────────────────── */}
-        <div className="bg-ink-lighter border border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-8 shadow-xl">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 mb-5 sm:mb-6 border-b border-white/10">
+        <div className="bg-surface border border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-8 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 mb-5 sm:mb-6 border-b border-white/10">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold font-bebas tracking-wide text-white">
+              <h2 className="text-xl sm:text-2xl font-bold font-bold tracking-wide text-white">
                 Live Broadcasts & Lecture Recordings ({filteredClasses.length})
               </h2>
               <p className="text-xs font-mono text-slate-400">
@@ -716,9 +725,10 @@ const StudentLiveClass = () => {
             </div>
 
             {/* Category tabs & Search Toolbar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-ink border border-white/10 text-xs font-mono w-full sm:w-auto overflow-x-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto max-w-full">
+              <div className="lm-class-filter flex items-center gap-1 p-1 rounded-xl bg-ink border border-white/10 text-xs font-mono w-full sm:w-auto" role="group" aria-label="Class category">
                 <button
+                  aria-pressed={categoryTab === 'all'}
                   onClick={() => setCategoryTab('all')}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all text-center whitespace-nowrap ${categoryTab === 'all'
                       ? 'bg-acid text-black font-bold'
@@ -728,6 +738,7 @@ const StudentLiveClass = () => {
                   All ({classes.length})
                 </button>
                 <button
+                  aria-pressed={categoryTab === 'live'}
                   onClick={() => setCategoryTab('live')}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 whitespace-nowrap ${categoryTab === 'live'
                       ? 'bg-red-600 text-white font-bold'
@@ -738,6 +749,7 @@ const StudentLiveClass = () => {
                   Live ({liveCount + upcomingCount})
                 </button>
                 <button
+                  aria-pressed={categoryTab === 'recordings'}
                   onClick={() => setCategoryTab('recordings')}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 whitespace-nowrap ${categoryTab === 'recordings'
                       ? 'bg-purple-600 text-white font-bold'
@@ -750,10 +762,10 @@ const StudentLiveClass = () => {
               </div>
 
               <div className="relative w-full sm:w-64 sm:flex-none">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
-                  placeholder="Search sessions..."
+                  aria-label="Search sessions" placeholder="Search sessions…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-ink border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-acid"
@@ -781,12 +793,12 @@ const StudentLiveClass = () => {
             </div>
           )}
 
-          {displayedClasses.length === 0 ? (
+          {loading ? <div className="lm-skeleton" role="status" aria-label="Loading sessions"/> : displayedClasses.length === 0 ? (
             <div className="py-12 sm:py-16 text-center text-slate-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10 p-4">
               <Video className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 text-slate-600" />
-              <p className="text-base font-semibold text-slate-300">No sessions found</p>
+              <p className="text-base font-semibold text-slate-300">{classes.length ? 'No matching sessions' : 'No sessions yet'}</p>
               <p className="text-xs font-mono text-slate-500 mt-1">
-                Try switching dates, categories, or adjust your search filter.
+                {classes.length ? 'Try a different date or category.' : 'Classes and recordings will appear here when available.'}
               </p>
             </div>
           ) : (

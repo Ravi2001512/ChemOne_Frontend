@@ -1,3 +1,4 @@
+import { Modal } from "../../components/lms/Surface"
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import toast from "react-hot-toast";
@@ -38,7 +39,7 @@ const QRscanner = () => {
     const [activeTab, setActiveTab] = useState(() => {
         try {
             return localStorage.getItem("qr_scanner_active_tab") || "scan";
-        } catch (e) {
+        } catch {
             return "scan";
         }
     });
@@ -51,7 +52,7 @@ const QRscanner = () => {
     const [searchIndex, setSearchIndex] = useState(() => {
         try {
             return localStorage.getItem("qr_scanner_search_index") || "";
-        } catch (e) {
+        } catch {
             return "";
         }
     });
@@ -173,7 +174,7 @@ const QRscanner = () => {
             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
             osc.start();
             osc.stop(ctx.currentTime + 0.2);
-        } catch (e) {
+        } catch {
             // ignore
         }
     };
@@ -359,7 +360,7 @@ const QRscanner = () => {
     const paymentRatio = ((totalPaidMonths / 12) * 100).toFixed(0);
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black">
             <style>{`
                 /* Force html5-qrcode video to fill our container properly */
                 #${SCANNER_ID} {
@@ -394,7 +395,7 @@ const QRscanner = () => {
             <AdminNavbar />
 
             <main
-                className={`max-w-7xl mx-auto px-4 py-28 transition-all duration-500 ${mounted ? "opacity-100" : "opacity-0"
+                className={`max-w-7xl mx-auto px-4 py-8 transition-all duration-200 ${mounted ? "opacity-100" : "opacity-0"
                     }`}
             >
                 {/* HEADER */}
@@ -726,7 +727,7 @@ const QRscanner = () => {
 
             {/* PAYMENT MODAL */}
             {paymentModal.isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+                <Modal label="Payment" onDismiss={() => setPaymentModal({ isOpen: false, month: null, tempSelectedClasses: [] })} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
                     <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-100 dark:border-slate-800">
                         <h3 className="text-xl font-black mb-1 text-slate-900 dark:text-white">Select Classes</h3>
                         <p className="text-sm text-slate-500 mb-6">Payment for {paymentModal.month}</p>
@@ -776,7 +777,7 @@ const QRscanner = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );
