@@ -1,8 +1,19 @@
-import { AuthLayout, Field, SubmitButton } from '../components/lms/AuthLayout'
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, KeyRound, ArrowLeft, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
+  Mail,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
 import API from "../services/api";
+import {
+  AuthField,
+  AuthSubmitButton,
+  CinematicAuthShell,
+} from "../components/lms/CinematicAuthShell";
 
 const ForgotPassword = () => {
   const [step, setStep] = useState(1);
@@ -38,7 +49,7 @@ const ForgotPassword = () => {
       setError("Please enter a valid email address.");
       return;
     }
-    
+
     try {
       setError("");
       if (step === 1) setLoading(true);
@@ -46,7 +57,7 @@ const ForgotPassword = () => {
 
       await API.post("/auth/forgot-password", { email });
       setStep(2);
-      setTimer(60); // 60 seconds cooldown
+      setTimer(60);
     } catch (err) {
       setError(
         err.response?.data?.message || "Failed to send reset link."
@@ -97,31 +108,145 @@ const ForgotPassword = () => {
     }
   };
 
-  return (
-    <AuthLayout error={error}
-      title={success ? 'Password updated' : step === 1 ? 'Forgot password?' : 'Reset password'}
-      subtitle={success ? 'Returning to sign in…' : step === 1 ? 'Enter your email to receive a reset code.' : 'Enter the six-digit code sent to ' + email}>
-      {!success && <form onSubmit={step === 1 ? handleSendOTP : handleResetPassword}>
-        {step === 1 ?
-          <Field type="email" label="Email address" icon={Mail} autoComplete="email" placeholder="you@example.com"
-            value={email} onChange={e => setEmail(e.target.value)} required />
-          : <>
-            <Field label="Verification code" icon={KeyRound} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
-              placeholder="000000" value={otp} onChange={e => setOtp(e.target.value)} required />
-            <button type="button" className="auth-link" onClick={() => handleSendOTP()} disabled={timer > 0 || resending}>
-              <RotateCcw size={15}/> {resending ? 'Sending…' : timer > 0 ? 'Resend in ' + timer + 's' : 'Resend code'}
-            </button>
-            <Field label="New password" type="password" autoComplete="new-password" placeholder="At least 6 characters"
-              value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
-            <Field label="Confirm password" type="password" autoComplete="new-password"
-              value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
-          </>}
-        <SubmitButton loading={loading}>{step === 1 ? 'Send code' : 'Reset password'}</SubmitButton>
-        {step === 2 && <button type="button" className="auth-link" onClick={() => setStep(1)}>Change email</button>}
-      </form>}
-      <Link className="auth-home" to="/login"><ArrowLeft size={16}/>Back to sign in</Link>
-    </AuthLayout>
-  )
-}
+  const cardIcon = success ? CheckCircle2 : step === 1 ? KeyRound : ShieldCheck;
+  const title = success
+    ? "Password updated"
+    : step === 1
+      ? "Forgot your password?"
+      : "Verify & reset password";
+  const subtitle = success
+    ? "Your password has been updated. Returning to sign in…"
+    : step === 1
+      ? "Enter your email address to receive a verification code."
+      : `Enter the 6-digit verification code sent to ${email} and choose a new password.`;
 
-export default ForgotPassword
+  return (
+    <CinematicAuthShell
+      icon={cardIcon}
+      title={title}
+      subtitle={subtitle}
+      error={error}
+      backTo="/login"
+      backLabel="Back to Sign In"
+      headlineTop="Recover your"
+      headlineAccent="ChemBridge."
+      description="Reset your password securely and get right back to your chemistry lessons."
+      mobileTagline="Secure account recovery."
+      headingId="forgot-heading"
+    >
+      {success ? (
+        <div className="cb-auth-success" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>Password updated successfully. Redirecting to Sign In…</span>
+        </div>
+      ) : (
+        <form
+          className="cb-auth-form"
+          onSubmit={step === 1 ? handleSendOTP : handleResetPassword}
+        >
+          {step === 1 ? (
+            <AuthField
+              type="email"
+              label="Email address"
+              icon={Mail}
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
+              required
+            />
+          ) : (
+            <>
+              <AuthField
+                label="Verification code"
+                icon={KeyRound}
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="one-time-code"
+                placeholder="000000"
+                className="cb-auth-otp"
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
+
+              <div className="cb-auth-action-row">
+                <button
+                  type="button"
+                  className="cb-auth-text-btn"
+                  onClick={() => handleSendOTP()}
+                  disabled={timer > 0 || resending}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  {resending
+                    ? "Sending…"
+                    : timer > 0
+                      ? `Resend in ${timer}s`
+                      : "Resend code"}
+                </button>
+                <button
+                  type="button"
+                  className="cb-auth-text-btn"
+                  onClick={() => {
+                    setStep(1);
+                    setError("");
+                  }}
+                >
+                  Change email
+                </button>
+              </div>
+
+              <AuthField
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
+
+              <AuthField
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Re-enter your new password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                required
+              />
+            </>
+          )}
+
+          <AuthSubmitButton
+            loading={loading}
+            loadingText={step === 1 ? "Sending code..." : "Updating password..."}
+          >
+            {step === 1 ? "Send Verification Code" : "Reset Password"}
+          </AuthSubmitButton>
+        </form>
+      )}
+
+      {success && (
+        <Link className="cb-auth-foot-link" to="/login">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Return to Sign In
+        </Link>
+      )}
+    </CinematicAuthShell>
+  );
+};
+
+export default ForgotPassword;

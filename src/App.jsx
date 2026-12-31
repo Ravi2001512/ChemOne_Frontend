@@ -86,7 +86,24 @@ function App() {
       <Decorations>
         {!isLocalHost && <Analytics />}
         <AutoLogout />
-        <Toaster position="top-center" reverseOrder={false} />
+        <Toaster
+          position="top-center"
+          reverseOrder={false}
+          toastOptions={{
+            style: {
+              background: "rgba(10, 22, 42, 0.9)",
+              color: "#f8fafc",
+              border: "1px solid rgba(255, 255, 255, 0.12)",
+              backdropFilter: "blur(18px)",
+              borderRadius: "14px",
+              fontFamily: '"Plus Jakarta Sans", "Noto Sans Sinhala", sans-serif',
+              fontSize: "14px",
+              boxShadow: "0 18px 46px rgba(0, 0, 0, 0.42)",
+            },
+            success: { iconTheme: { primary: "#34d399", secondary: "#050b18" } },
+            error: { iconTheme: { primary: "#fb7185", secondary: "#050b18" } },
+          }}
+        />
         <RouteBoundary>
           <Suspense fallback={<RouteLoader />}>
             <Routes>

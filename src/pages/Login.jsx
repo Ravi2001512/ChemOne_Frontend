@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
+import { Mail, UserRound } from "lucide-react";
 import { API } from "../services/api";
-import { useNavigate } from "react-router-dom";
-import { Link } from 'react-router-dom'
-import { Mail, UserRound } from 'lucide-react'
-import { AuthLayout, Field, SubmitButton } from '../components/lms/AuthLayout'
+import {
+  AuthField,
+  AuthSubmitButton,
+  CinematicAuthShell,
+} from "../components/lms/CinematicAuthShell";
+
 export default function Login() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -51,24 +55,68 @@ export default function Login() {
 
   const handleGuestLogin = () => {
     sessionStorage.setItem("token", "guest-token");
-    sessionStorage.setItem("user", JSON.stringify({ name: "Guest User", role: "guest", email: "guest@chembridge.com" }));
+    sessionStorage.setItem(
+      "user",
+      JSON.stringify({ name: "Guest User", role: "guest", email: "guest@chembridge.com" })
+    );
     navigate("/student");
   };
 
   return (
-    <AuthLayout title="Sign in" subtitle="Enter your account details to open your workspace." error={error}>
-      <form onSubmit={handleSubmit}>
-        <Field label="Email address" icon={Mail} type="email" name="email" autoComplete="username"
-          placeholder="you@example.com" value={formData.email} onChange={handleChange} required />
-        <Field label="Password" type="password" name="password" autoComplete="current-password"
-          placeholder="Enter your password" value={formData.password} onChange={handleChange} required />
-        <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
-        <SubmitButton loading={loading}>Sign in</SubmitButton>
+    <CinematicAuthShell
+      title="Sign in"
+      subtitle="Access your ChemBridge learning space."
+      error={error}
+      headingId="login-heading"
+    >
+      <form className="cb-auth-form" onSubmit={handleSubmit}>
+        <AuthField
+          id="login-email"
+          label="Email address"
+          icon={Mail}
+          type="email"
+          name="email"
+          autoComplete="username"
+          placeholder="you@example.com"
+          value={formData.email}
+          onChange={handleChange}
+          required
+        />
+
+        <AuthField
+          id="login-password"
+          label="Password"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          value={formData.password}
+          onChange={handleChange}
+          required
+        />
+
+        <div className="cb-auth-forgot-row">
+          <Link className="cb-auth-forgot" to="/forgot-password">
+            Forgot password?
+          </Link>
+        </div>
+
+        <AuthSubmitButton loading={loading} loadingText="Signing in...">
+          Sign In
+        </AuthSubmitButton>
       </form>
-      <div className="auth-or">or</div>
-      <button className="lms-button" type="button" disabled={loading} onClick={handleGuestLogin}>
-        <UserRound size={18}/>Continue as guest
+
+      <div className="cb-auth-divider">Or continue with</div>
+
+      <button
+        type="button"
+        className="cb-auth-guest"
+        disabled={loading}
+        onClick={handleGuestLogin}
+      >
+        <UserRound size={18} aria-hidden="true" />
+        Continue as Guest
       </button>
-    </AuthLayout>
-  )
+    </CinematicAuthShell>
+  );
 }

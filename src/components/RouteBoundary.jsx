@@ -58,7 +58,7 @@ export default class RouteBoundary extends Component {
     if (!this.state.hasError) return this.props.children
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#050b18] px-6 text-slate-100">
-        <div className="max-w-md rounded-2xl border border-slate-700/60 bg-[#0b1426] p-8 text-center">
+        <div className="max-w-md rounded-[24px] border border-white/12 bg-[#0a162a]/80 p-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-xl">
           <h1 className="text-xl font-bold text-white">
             {this.state.isChunk ? 'Page update available' : 'Something went wrong'}
           </h1>
@@ -71,13 +71,13 @@ export default class RouteBoundary extends Component {
             <button
               type="button"
               onClick={this.handleReload}
-              className="rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300"
+              className="rounded-[13px] bg-gradient-to-r from-[#22d3ee] to-[#38bdf8] px-5 py-2.5 text-sm font-bold text-[#041426] shadow-[0_8px_24px_rgba(34,211,238,0.24)] hover:brightness-110"
             >
               Reload Page
             </button>
             <a
               href="/"
-              className="rounded-xl border border-slate-600 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+              className="rounded-[13px] border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400/50 hover:bg-cyan-400/10"
             >
               Home
             </a>
