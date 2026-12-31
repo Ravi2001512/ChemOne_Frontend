@@ -73,8 +73,8 @@ function App() {
   }, []);
 
   return (
-    <Decorations>
-      <BrowserRouter>
+    <BrowserRouter>
+      <Decorations>
         <Analytics />
         <AutoLogout />
         <Toaster position="top-center" reverseOrder={false} />
@@ -120,8 +120,8 @@ function App() {
           <Route path="/student/about" element={<StudentRoute><About /></StudentRoute>} />
           <Route path="/student/qr" element={<StudentRoute><Qr /></StudentRoute>} />
         </Routes>
-      </BrowserRouter>
-    </Decorations>
+      </Decorations>
+    </BrowserRouter>
   );
 }
 

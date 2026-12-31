@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useMatch } from 'react-router-dom';
 import '../styles/Decorations.css';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
 const Decorations = ({ children }) => {
+  const isHomepage = useMatch('/');
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches : true
   );
@@ -31,8 +33,11 @@ const Decorations = ({ children }) => {
 
   return (
     <div className="festival-theme-wrapper">
+      {!isHomepage && (
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&display=swap" />
+      )}
       {/* Event Background Layer */}
-      {!prefersReducedMotion && (
+      {!isHomepage && !prefersReducedMotion && (
         <div className="event-scene">
           <video
             key={videoSrc}
@@ -48,7 +53,7 @@ const Decorations = ({ children }) => {
       )}
 
       {/* Deep, peaceful ambient night background */}
-      <div className="festival-ambient" />
+      {!isHomepage && <div className="festival-ambient" />}
 
       {/* Content Layer */}
       <div className="festival-content">

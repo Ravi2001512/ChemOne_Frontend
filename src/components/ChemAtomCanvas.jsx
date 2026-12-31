@@ -195,7 +195,10 @@ const ChemAtomCanvas = ({ className = '', desktopCenter = { x: 0.14, y: 0.16 }, 
 
     resize();
     window.addEventListener('resize', resize);
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+      resize();
+      if (prefersReducedMotion) render();
+    }) : null;
     if (resizeObserver) resizeObserver.observe(canvas);
 
     const onPointerMove = (e) => {
@@ -482,7 +485,7 @@ const ChemAtomCanvas = ({ className = '', desktopCenter = { x: 0.14, y: 0.16 }, 
       canvas.removeEventListener('pointerleave', onPointerLeave);
       window.cancelAnimationFrame(animationId);
     };
-  }, []);
+  }, [desktopCenter.x, desktopCenter.y, desktopScale, mobileCenter.x, mobileCenter.y, mobileScale]);
 
   return (
     <canvas
