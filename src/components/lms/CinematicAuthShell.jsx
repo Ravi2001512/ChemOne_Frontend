@@ -19,7 +19,7 @@ import {
 import "../../styles/login.css";
 
 const POSTER = "/images/chemistry-hero-poster.webp";
-const VIDEO_SRC = "/bg.mp4";
+const VIDEO_SRC = "/bg.mp4?v=20261231";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const REDUCED_DATA = "(prefers-reduced-data: reduce)";
 

@@ -7,7 +7,7 @@ import {
 import { qualification } from './content'
 
 const poster = '/images/chemistry-hero-poster.webp'
-const videoSrc = '/bg.mp4'
+const videoSrc = '/bg.mp4?v=20261231'
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 const reducedData = '(prefers-reduced-data: reduce)'
 const isDataSaving = () => window.matchMedia(reducedData).matches || navigator.connection?.saveData === true
