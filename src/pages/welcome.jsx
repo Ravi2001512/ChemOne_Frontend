@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { inView } from 'framer-motion'
+﻿import { useEffect, useState } from 'react'
+import { inView } from '../components/home/useReveal'
 import HomeNavbar from '../components/home/HomeNavbar'
 import { FeatureStrip, HeroSection } from '../components/home/HeroSection'
 import { InstructorSection, LearningJourney } from '../components/home/Learning'

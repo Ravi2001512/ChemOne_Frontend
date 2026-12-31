@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useInView } from 'framer-motion'
+import { useInView } from './useReveal'
 import { Award, Expand, X, ZoomIn, ZoomOut } from 'lucide-react'
 
 const description = 'ChemBridge first batch A/L examination results with student names and individual grades'

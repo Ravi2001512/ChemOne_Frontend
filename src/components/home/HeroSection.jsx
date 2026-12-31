@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useInView } from 'framer-motion'
+import { useInView } from './useReveal'
 import {
   ArrowRight, BookOpen, ChartNoAxesCombined, ChevronDown, ClipboardCheck, Files,
   FilePenLine, FlaskConical, GraduationCap, Pause, Phone, Play, Target,
@@ -72,8 +72,25 @@ function ChemistryBackground({ visible }) {
   const [paused, setPaused] = useState(false)
   const [failed, setFailed] = useState(false)
   const [hidden, setHidden] = useState(document.hidden)
-  const playing = visible && !paused && !hidden
+  const [videoReady, setVideoReady] = useState(false)
+  const playing = visible && !paused && !hidden && videoReady
   const useVideo = !light && !still && !failed
+
+  useEffect(() => {
+    if (!useVideo || videoReady) return
+    let timer
+    let idleId
+    const activate = () => setVideoReady(true)
+    if ('requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(activate, { timeout: 1500 })
+    } else {
+      timer = setTimeout(activate, 350)
+    }
+    return () => {
+      if (idleId !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId)
+      if (timer !== undefined) clearTimeout(timer)
+    }
+  }, [useVideo, videoReady])
 
   useEffect(() => {
     const motion = window.matchMedia(reduced)
@@ -109,7 +126,7 @@ function ChemistryBackground({ visible }) {
     <>
       <div className="cb-scene" aria-hidden="true" data-playing={playing}>
         <img src={poster} alt="" fetchPriority="high" width="1280" height="720" />
-        {useVideo && (
+        {useVideo && videoReady && (
           <video ref={video} autoPlay={playing} muted playsInline loop preload="none"
             poster={poster} src="/bg.mp4" onError={() => setFailed(true)} />
         )}

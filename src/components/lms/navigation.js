@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Video, CreditCard, ClipboardList, Files, ChartNoAxesColumn, Bot, Info,
+  LayoutDashboard, Video, CreditCard, ClipboardList, Files, ChartNoAxesColumn, Bot,
   Settings, QrCode, Users, UserPlus, BookOpenCheck, FilePlus2, FilePenLine, Receipt, ScanLine
 } from 'lucide-react'
 
@@ -15,7 +15,6 @@ const learning = {
     ['AI tutor', 'ai-chatbot', Bot, 'Ask questions about chemistry.'],
     ['Online payments', 'online-payments', CreditCard, 'Manage class fees and payment slips.', true],
     ['My QR code', 'qr', QrCode, 'Generate your student code.'],
-    ['About ChemBridge', 'about', Info, 'Find teaching and contact information.', true],
   ],
 }
 const teaching = {

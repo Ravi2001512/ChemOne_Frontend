@@ -53,7 +53,7 @@ export default function ClassSchedule({ filter, setFilter }) {
         <p role="status" className="sr-only">{classes.length} {classes.length === 1 ? 'class' : 'classes'} shown</p>
         <div className="cb-cards" data-reveal="">
           {classes.map((item, index) => (
-            <ClassCard key={year + type + item.year + item.venues[0] + item.type} item={item} index={index} />
+            <ClassCard key={`${year}-${type}-${item.year}-${item.venues.join('|')}-${item.type}-${item.day}-${item.time}-${index}`} item={item} index={index} />
           ))}
         </div>
       </div>

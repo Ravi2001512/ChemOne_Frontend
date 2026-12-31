@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { inView, useInView } from 'framer-motion'
+import { inView, useInView } from './useReveal'
 import { ArrowUp, ArrowUpRight, Phone } from 'lucide-react'
 import { FaFacebook, FaWhatsapp, FaYoutube } from 'react-icons/fa'
 import ChemAtomCanvas from '../ChemAtomCanvas'

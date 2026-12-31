@@ -72,6 +72,11 @@ export const schedules = [
     day: 'Sunday', time: '8:30 AM - 11:30 AM',
   },
   {
+    year: '2028', type: 'Theory', status: 'Ongoing',
+    venues: ['Sarasawi - Walasmulla'],
+    day: 'Sunday', time: '6:00 PM - 8:45 PM',
+  },
+  {
     year: '2027', type: 'Paper', status: 'Ongoing',
     venues: ['Jayamaga - Tangalle', 'Sarasawi - Walasmulla'],
     day: 'Thursday', time: '8:30 AM - 4:00 PM',

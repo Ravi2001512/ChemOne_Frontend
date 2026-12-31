@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useInView } from 'framer-motion'
+import { useInView } from './useReveal'
 import { Atom, Award, BookOpen, ChevronDown, ClipboardCheck, FlaskConical, GraduationCap, Timer, Users } from 'lucide-react'
 import { introduction, qualification, steps } from './content'
 
