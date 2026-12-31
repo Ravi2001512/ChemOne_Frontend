@@ -2,7 +2,6 @@ export const sections = [
   ['home', 'Home'],
   ['about', 'About'],
   ['process', 'Learning Process'],
-  ['results', 'Results'],
   ['classes', 'Classes'],
   ['contact', 'Contact'],
 ]

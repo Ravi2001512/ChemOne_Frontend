@@ -230,7 +230,18 @@ html:has(.cb-dialog[open]) { overflow: hidden; }
   height: 100%;
 }
 .cb-scene { z-index: -2; pointer-events: none; }
-.cb-scene :is(video,img) { object-fit: cover; object-position: 72% center; }
+.cb-scene :is(video,img),
+.hero-background-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% center;
+  pointer-events: none;
+}
+.hero-background-video { transition: opacity .35s ease; }
+.hero-background-video[data-ready="false"] { opacity: 0; }
 .cb-scene::after {
   content: "";
   background:
@@ -409,6 +420,7 @@ html:has(.cb-dialog[open]) { overflow: hidden; }
 .cb-home figcaption svg { color: var(--cyan); }
 .cb-scroll, .cb-pause { position: absolute; z-index: 3; bottom: 24px; }
 .cb-pause { right: 4%; background: #05102288; }
+.cb-pause[data-blocked="true"] { border-color: #22d3ee99; background: #061b34cc; }
 .cb-scroll {
   left: calc(50% - 22px);
   width: 44px;
@@ -866,17 +878,25 @@ html:has(.cb-dialog[open]) { overflow: hidden; }
   .cb-portrait figcaption span { font-size: clamp(.69rem, 3.2vw, .87rem); margin-top: 6px; }
   .cb-cutout { filter: drop-shadow(0 0 4px #36cbff45); }
   .cb-scene { background: radial-gradient(ellipse at 50% 63%, #0f345a, transparent 59%), var(--navy); }
-  .cb-scene img {
-    height: 68%;
-    top: auto;
-    bottom: 4%;
-    object-position: 86% center;
-    mask-image: linear-gradient(transparent, black 36%, black 67%, transparent);
+  .cb-scene :is(video, img),
+  .hero-background-video {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    object-position: 74% center;
+    mask-image: none;
   }
   .cb-scene::after {
     background:
-      radial-gradient(ellipse at 26% 20%, #087ea624, transparent 38%),
-      linear-gradient(0deg, var(--navy) 6%, #050b1830 30%, #050b1866 48%, #071328de 64%, #0a183170);
+      radial-gradient(ellipse at 26% 20%, #087ea624, transparent 42%),
+      linear-gradient(0deg, #050b18e0 0%, #050b1830 24%, #050b185c 48%, #061124b0 66%, #050b1894 100%);
+  }
+  .cb-pause {
+    bottom: 12px;
+    right: 14px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
   .cb-molecules::before {
     width: 100%;

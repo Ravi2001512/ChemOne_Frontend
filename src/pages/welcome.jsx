@@ -1,9 +1,8 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { inView } from '../components/home/useReveal'
 import HomeNavbar from '../components/home/HomeNavbar'
 import { FeatureStrip, HeroSection } from '../components/home/HeroSection'
 import { InstructorSection, LearningJourney } from '../components/home/Learning'
-import ResultsShowcase from '../components/home/ResultsShowcase'
 import ClassSchedule from '../components/home/ClassSchedule'
 import { ContactSection, HomeFooter, WhatsAppButton } from '../components/home/Community'
 import '../styles/home.css'
@@ -41,7 +40,6 @@ export default function Welcome() {
         <FeatureStrip />
         <InstructorSection />
         <LearningJourney />
-        <ResultsShowcase />
         <ClassSchedule filter={filter} setFilter={setFilter} />
         <ContactSection />
       </main>

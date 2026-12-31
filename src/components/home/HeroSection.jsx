@@ -7,9 +7,10 @@ import {
 import { qualification } from './content'
 
 const poster = '/images/chemistry-hero-poster.webp'
-const reduced = '(prefers-reduced-motion: reduce)'
-const lightweight = '(max-width: 767px), (prefers-reduced-data: reduce)'
-const saveData = () => window.matchMedia(lightweight).matches || navigator.connection?.saveData === true
+const videoSrc = '/bg.mp4'
+const reducedMotion = '(prefers-reduced-motion: reduce)'
+const reducedData = '(prefers-reduced-data: reduce)'
+const isDataSaving = () => window.matchMedia(reducedData).matches || navigator.connection?.saveData === true
 
 function MolecularLayer({ playing }) {
   const layer = useRef(null)
@@ -66,38 +67,24 @@ function MolecularLayer({ playing }) {
 }
 
 function ChemistryBackground({ visible }) {
-  const video = useRef(null)
-  const [still, setStill] = useState(() => window.matchMedia(reduced).matches)
-  const [light, setLight] = useState(saveData)
-  const [paused, setPaused] = useState(false)
+  const videoRef = useRef(null)
+  const [still, setStill] = useState(() => window.matchMedia(reducedMotion).matches)
+  const [dataSaving, setDataSaving] = useState(isDataSaving)
+  const [manualPaused, setManualPaused] = useState(false)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [hidden, setHidden] = useState(document.hidden)
-  const [videoReady, setVideoReady] = useState(false)
-  const playing = visible && !paused && !hidden && videoReady
-  const useVideo = !light && !still && !failed
+  const useVideo = !dataSaving && !still && !failed
+  const shouldPlay = useVideo && visible && !manualPaused && !hidden
 
   useEffect(() => {
-    if (!useVideo || videoReady) return
-    let timer
-    let idleId
-    const activate = () => setVideoReady(true)
-    if ('requestIdleCallback' in window) {
-      idleId = window.requestIdleCallback(activate, { timeout: 1500 })
-    } else {
-      timer = setTimeout(activate, 350)
-    }
-    return () => {
-      if (idleId !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId)
-      if (timer !== undefined) clearTimeout(timer)
-    }
-  }, [useVideo, videoReady])
-
-  useEffect(() => {
-    const motion = window.matchMedia(reduced)
-    const data = window.matchMedia(lightweight)
+    const motion = window.matchMedia(reducedMotion)
+    const data = window.matchMedia(reducedData)
     const update = () => {
       setStill(motion.matches)
-      setLight(saveData())
+      setDataSaving(isDataSaving())
     }
     const visibility = () => setHidden(document.hidden)
     motion.addEventListener('change', update)
@@ -113,29 +100,107 @@ function ChemistryBackground({ visible }) {
   }, [])
 
   useEffect(() => {
-    const element = video.current
+    const element = videoRef.current
     if (!element) return
-    if (playing) {
-      element.play().catch(error => {
-        if (error.name !== 'AbortError') setPaused(true)
-      })
-    } else element.pause()
-  }, [playing, useVideo])
+    element.defaultMuted = true
+    element.muted = true
+
+    if (shouldPlay) {
+      const promise = element.play()
+      if (promise !== undefined) {
+        promise
+          .then(() => {
+            setAutoplayBlocked(false)
+            setPlaying(!element.paused)
+          })
+          .catch(error => {
+            if (error?.name !== 'AbortError') {
+              setAutoplayBlocked(true)
+              setPlaying(false)
+            }
+          })
+      }
+    } else {
+      element.pause()
+    }
+  }, [shouldPlay, useVideo])
+
+  const handleTogglePlayback = () => {
+    const element = videoRef.current
+    if (!element) return
+
+    if (!element.paused && !autoplayBlocked) {
+      setManualPaused(true)
+      setAutoplayBlocked(false)
+      element.pause()
+      setPlaying(false)
+      return
+    }
+
+    setManualPaused(false)
+    element.defaultMuted = true
+    element.muted = true
+    const promise = element.play()
+    if (promise !== undefined) {
+      promise
+        .then(() => {
+          setAutoplayBlocked(false)
+          setPlaying(true)
+        })
+        .catch(error => {
+          if (error?.name !== 'AbortError') {
+            setAutoplayBlocked(true)
+            setPlaying(false)
+          }
+        })
+    }
+  }
 
   return (
     <>
       <div className="cb-scene" aria-hidden="true" data-playing={playing}>
         <img src={poster} alt="" fetchPriority="high" width="1280" height="720" />
-        {useVideo && videoReady && (
-          <video ref={video} autoPlay={playing} muted playsInline loop preload="none"
-            poster={poster} src="/bg.mp4" onError={() => setFailed(true)} />
+        {useVideo && (
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster={poster}
+            aria-hidden="true"
+            className="hero-background-video"
+            data-ready={ready && !autoplayBlocked}
+            onLoadedData={() => setReady(true)}
+            onCanPlay={() => setReady(true)}
+            onPlay={() => {
+              setPlaying(true)
+              setAutoplayBlocked(false)
+            }}
+            onPlaying={() => {
+              setReady(true)
+              setPlaying(true)
+              setAutoplayBlocked(false)
+            }}
+            onPause={() => setPlaying(false)}
+            onError={() => setFailed(true)}
+          >
+            <source src={videoSrc} type="video/mp4" />
+          </video>
         )}
         <MolecularLayer playing={playing && useVideo} />
       </div>
       {useVideo && (
-        <button className="cb-pause cb-circle" aria-label={paused ? 'Play background video' : 'Pause background video'}
-          onClick={() => setPaused(!paused)}>
-          {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}
+        <button
+          type="button"
+          className="cb-pause cb-circle"
+          data-blocked={autoplayBlocked}
+          aria-pressed={!playing}
+          aria-label={playing ? 'Pause background video' : 'Play background video'}
+          onClick={handleTogglePlayback}
+        >
+          {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
         </button>
       )}
     </>
