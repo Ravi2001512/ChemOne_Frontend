@@ -1,14 +1,18 @@
+import { LoadError } from "../../components/lms/Surface"
 import { useState, useEffect, useMemo } from "react";
 import StudentNavbar from "../../components/StudentNavbar";
 import API from "../../services/api";
 import { Trophy, Award, User, Clock, ChevronRight, BookOpen, Search, TrendingUp, BarChart3, Calendar, Target, ArrowUp, ArrowDown, Minus } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 const ViewPhysicalResults = () => {
     const [exams, setExams] = useState([]);
     const [selectedExamId, setSelectedExamId] = useState("");
     const [results, setResults] = useState([]);
+    const [examError, setExamError] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [historyError, setHistoryError] = useState(false);
+    const [resultsError, setResultsError] = useState(false);
+    const [retryResults, setRetryResults] = useState(0);
     const [resultsLoading, setResultsLoading] = useState(false);
     const [currentUser, setCurrentUser] = useState(null);
 
@@ -29,22 +33,21 @@ const ViewPhysicalResults = () => {
     const fetchExams = async () => {
         try {
             setLoading(true);
+            setExamError(false);
             const response = await API.get("/physical-exams");
-            if (response.data.success) {
-                const user = JSON.parse(sessionStorage.getItem('user'));
-                const studentBatch = user?.batch;
+            if (!response.data.success) throw new Error("Unable to load results");
+            const user = JSON.parse(sessionStorage.getItem('user'));
+            const studentBatch = user?.batch;
 
-                const filteredExams = response.data.exams.filter(exam =>
-                    exam.batch && (exam.batch.includes('all') || exam.batch.includes(studentBatch))
-                );
+            const filteredExams = response.data.exams.filter(exam =>
+                exam.batch && (exam.batch.includes('all') || exam.batch.includes(studentBatch))
+            );
 
-                setExams(filteredExams);
-                if (filteredExams.length > 0) {
-                    setSelectedExamId(filteredExams[0]._id);
-                }
-            }
-        } catch (err) {
-            toast.error("Failed to load exams list.");
+            setExams(filteredExams);
+            if (filteredExams.length > 0) {
+                setSelectedExamId(filteredExams[0]._id);
+            }        } catch {
+            setExamError(true);
         } finally {
             setLoading(false);
         }
@@ -53,11 +56,11 @@ const ViewPhysicalResults = () => {
     const fetchMyHistory = async () => {
         try {
             setHistoryLoading(true);
+            setHistoryError(false);
             const response = await API.get("/physical-exams/my-results");
-            if (response.data.success) {
-                setMyHistory(response.data.results);
-            }
-        } catch (err) {
+            if (!response.data.success) throw new Error("Unable to load results");
+            setMyHistory(response.data.results);        } catch (err) {
+            setHistoryError(true);
             console.error("History fetch error:", err);
         } finally {
             setHistoryLoading(false);
@@ -70,13 +73,12 @@ const ViewPhysicalResults = () => {
         const fetchResults = async () => {
             try {
                 setResultsLoading(true);
+                setResultsError(false);
                 const response = await API.get(`/physical-exams/student-results/${selectedExamId}`);
-                if (response.data.success) {
-                    setResults(response.data.results);
-                }
-            } catch (err) {
+                if (!response.data.success) throw new Error("Unable to load results");
+                setResults(response.data.results);            } catch (err) {
                 console.error("Results fetch error:", err);
-                toast.error("Could not load leaderboard for this exam.");
+                setResultsError(true);
                 setResults([]);
             } finally {
                 setResultsLoading(false);
@@ -84,7 +86,7 @@ const ViewPhysicalResults = () => {
         };
 
         fetchResults();
-    }, [selectedExamId]);
+    }, [selectedExamId, retryResults]);
 
     const selectedExam = exams.find(e => e._id === selectedExamId);
     const myResult = results.find(r => r.student._id === currentUser?.id);
@@ -125,10 +127,11 @@ const ViewPhysicalResults = () => {
 
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black ">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black ">
             <StudentNavbar />
+            {loading && <div className="lm-skeleton m-6" role="status" aria-label="Loading exams"/>}
 
-            <div className="max-w-6xl mx-auto p-6 lg:p-10 space-y-8">
+            <div hidden={loading} className="max-w-6xl mx-auto p-6 lg:p-10 space-y-8">
 
                 {/* HERO HEADER */}
                 <div className="bg-slate-900 rounded-[2.5rem] p-8 lg:p-10 text-white relative overflow-hidden shadow-2xl">
@@ -185,7 +188,7 @@ const ViewPhysicalResults = () => {
                 {/* ===== HISTORY TAB ===== */}
                 {activeTab === "history" && (
                     <div className="space-y-6">
-                        {historyLoading ? (
+                        {historyError ? <LoadError message="Unable to load your performance history." retry={fetchMyHistory}/> : historyLoading ? (
                             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-12 border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center min-h-[400px]">
                                 <div className="animate-spin rounded-full h-10 w-10 border-4 border-rose-600 border-t-transparent mb-4"></div>
                                 <p className="text-slate-500 font-bold">Loading your performance data...</p>
@@ -195,8 +198,8 @@ const ViewPhysicalResults = () => {
                                 <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 text-slate-200 dark:text-slate-600 rounded-full flex items-center justify-center mb-6">
                                     <BookOpen className="h-10 w-10" />
                                 </div>
-                                <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No Results Yet</h3>
-                                <p className="text-slate-500 max-w-sm mx-auto font-medium">You haven't taken any exams yet. Your performance history will appear here after your first exam.</p>
+                                <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No results yet</h3>
+                                <p className="text-slate-500 max-w-sm mx-auto font-medium">Published exam results will appear here.</p>
                             </div>
                         ) : (
                             <>
@@ -404,7 +407,7 @@ const ViewPhysicalResults = () => {
                 )}
 
                 {/* ===== LEADERBOARD TAB ===== */}
-                {activeTab === "leaderboard" && (
+                {activeTab === "leaderboard" && (examError ? <LoadError message="Unable to load exams." retry={fetchExams}/> : !exams.length ? <div className="lm-empty">No exams available for your batch yet.</div> : (
                     <div className="space-y-6">
                         {/* Exam Selector */}
                         <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none">
@@ -425,8 +428,10 @@ const ViewPhysicalResults = () => {
                             </div>
                         </div>
 
+                        {resultsError && <LoadError message="Couldn’t load the leaderboard for this exam." retry={() => setRetryResults(n => n+1)}/>}
+                        <div hidden={resultsError} className="space-y-6">
                         {/* My Result Card */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div hidden={resultsLoading} className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="md:col-span-2 bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none">
                                 {myResult ? (
                                     <div className="flex items-center gap-6">
@@ -555,13 +560,14 @@ const ViewPhysicalResults = () => {
                                     <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 text-slate-200 dark:text-slate-600 rounded-full flex items-center justify-center mb-6">
                                         <BookOpen className="h-10 w-10" />
                                     </div>
-                                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No Results Found</h3>
+                                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No results for this exam</h3>
                                     <p className="text-slate-500 max-w-sm mx-auto font-medium">Results for this exam haven't been published yet. Check back soon!</p>
                                 </div>
                             )}
                         </div>
+                        </div>
                     </div>
-                )}
+                ))}
             </div>
         </div>
     );

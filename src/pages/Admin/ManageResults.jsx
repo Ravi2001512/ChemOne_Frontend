@@ -1,3 +1,5 @@
+import { LoadError } from "../../components/lms/Surface"
+import { Modal } from "../../components/lms/Surface"
 import { useState, useEffect, Fragment } from "react";
 import AdminNavbar from "../../components/AdminNavbar";
 import API from "../../services/api";
@@ -12,6 +14,9 @@ const ManageResults = () => {
     });
     const [students, setStudents] = useState([]);
     const [marksByExam, setMarksByExam] = useState({}); // { [examId]: { [studentId]: score } }
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [marksError, setMarksError] = useState(false);
+    const [retryMarks, setRetryMarks] = useState(0);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -78,11 +83,10 @@ const ManageResults = () => {
                 API.get("/auth/students")
             ]);
 
-            let activeExams = [];
-            if (examsRes.data.success) {
-                activeExams = examsRes.data.exams;
-                setExams(activeExams);
-            }
+            if (!examsRes.data.success) throw new Error("Unable to load exams");
+            setLoadFailed(false);
+            const activeExams = examsRes.data.exams;
+            setExams(activeExams);
 
             // Filter out selected IDs that no longer exist
             const validSelectedIds = selectedExamIds.filter(id => 
@@ -98,7 +102,7 @@ const ManageResults = () => {
             setStudents(studentsRes.data);
         } catch (err) {
             console.error("Error fetching data:", err);
-            toast.error("Failed to load initial data.");
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -114,6 +118,7 @@ const ManageResults = () => {
         const fetchAllResults = async () => {
             const newMarksByExam = { ...marksByExam };
             let updated = false;
+            let missing = false;
 
             for (const examId of selectedExamIds) {
                 if (!newMarksByExam[examId]) {
@@ -126,8 +131,9 @@ const ManageResults = () => {
                             });
                             newMarksByExam[examId] = examMarks;
                             updated = true;
-                        }
+                        } else missing = true;
                     } catch (err) {
+                        missing = true;
                         console.error(`Error fetching results for exam ${examId}:`, err);
                     }
                 }
@@ -141,13 +147,14 @@ const ManageResults = () => {
                 }
             });
 
+            setMarksError(missing);
             if (updated) {
                 setMarksByExam(newMarksByExam);
             }
         };
 
         fetchAllResults();
-    }, [selectedExamIds]);
+    }, [selectedExamIds, retryMarks]);
 
     const toggleExamSelection = (examId) => {
         if (isMultiSelect) {
@@ -185,7 +192,7 @@ const ManageResults = () => {
                     setSelectedExamIds([created._id]);
                 }
             }
-        } catch (err) {
+        } catch {
             toast.error("Failed to create exam session.");
         } finally {
             setCreating(false);
@@ -203,7 +210,7 @@ const ManageResults = () => {
                 setShowDeleteModal(false);
                 setExamToDelete(null);
             }
-        } catch (err) {
+        } catch {
             toast.error("Failed to delete exam.");
         }
     };
@@ -232,7 +239,7 @@ const ManageResults = () => {
             for (const examId of selectedExamIds) {
                 const examMarks = marksByExam[examId] || {};
                 const resultsToUpload = Object.entries(examMarks)
-                    .filter(([_, score]) => {
+                    .filter(([, score]) => {
                         return score !== "" && score !== undefined;
                     })
                     .map(([studentId, score]) => ({
@@ -413,7 +420,6 @@ const ManageResults = () => {
     const selectedExams = exams.filter(e => selectedExamIds.includes(e._id));
 
     // Aggregated stats
-    const totalSelectedMarks = selectedExams.reduce((sum, e) => sum + e.totalMarks, 0);
     let totalMarkedCount = 0;
     let totalScoreSum = 0;
     let globalHighest = 0;
@@ -433,8 +439,13 @@ const ManageResults = () => {
     const avgScore = totalMarkedCount > 0 ? (totalScoreSum / totalMarkedCount).toFixed(1) : "—";
     const highestScore = totalMarkedCount > 0 ? globalHighest : "—";
 
+    if (loadFailed || loading) return <div><AdminNavbar/><main className="max-w-5xl mx-auto p-6">
+        {loading ? <div className="lm-skeleton" role="status" aria-label="Loading exams and students"/>
+          : <LoadError message="Unable to load exams and students." retry={fetchData}/>}
+    </main></div>
+
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-black">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-black">
             <AdminNavbar />
 
             <div className="max-w-7xl mx-auto p-6 lg:p-10 space-y-8">
@@ -442,8 +453,8 @@ const ManageResults = () => {
                 <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl sm:rounded-[2.5rem] shadow-sm dark:shadow-none border border-slate-100 dark:border-slate-800">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-center gap-4">
-                            <div className="inline-flex items-center justify-center p-2.5 sm:p-3 bg-rose-50 dark:bg-rose-500/10 rounded-xl sm:rounded-2xl">
-                                <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-rose-600" />
+                            <div className="inline-flex items-center justify-center p-2.5 sm:p-3 bg-blue-50 dark:bg-blue-500/10 rounded-xl sm:rounded-2xl">
+                                <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
                             </div>
                             <div>
                                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Manage Results</h1>
@@ -457,7 +468,7 @@ const ManageResults = () => {
                 <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none overflow-hidden">
                     <div className="p-6 lg:p-8 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-                            <div className="flex items-center gap-6">
+                            <div className="flex flex-wrap items-center gap-6">
                                 <div>
                                     <h2 className="text-sm font-black text-slate-900 dark:text-white tracking-tight uppercase">Active Exam Sessions</h2>
                                     <p className="text-xs text-slate-400 font-medium">Select sessions to manage results</p>
@@ -469,13 +480,13 @@ const ManageResults = () => {
                                             setIsMultiSelect(false);
                                             if (selectedExamIds.length > 1) setSelectedExamIds([selectedExamIds[0]]);
                                         }}
-                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!isMultiSelect ? 'bg-white dark:bg-slate-700 text-rose-600 shadow-sm' : 'text-slate-400'}`}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!isMultiSelect ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-sm' : 'text-slate-400'}`}
                                     >
                                         Single
                                     </button>
                                     <button
                                         onClick={() => setIsMultiSelect(true)}
-                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${isMultiSelect ? 'bg-white dark:bg-slate-700 text-rose-600 shadow-sm' : 'text-slate-400'}`}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${isMultiSelect ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-sm' : 'text-slate-400'}`}
                                     >
                                         Multi
                                     </button>
@@ -483,18 +494,17 @@ const ManageResults = () => {
                             </div>
 
                             {/* EXAM CREATION CONTROLS IN HEADER */}
-                            <div className="flex flex-wrap items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-[1.5rem] border border-slate-100 dark:border-slate-700/50">
+                            <div className="lm-paper flex flex-wrap items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-[1.5rem] border border-slate-100 dark:border-slate-700/50">
                                 {/* Paper Type Select */}
                                 <div className="relative">
                                     <Trophy className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                                     <select
-                                        className="pl-9 pr-8 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500 transition-all outline-none text-slate-900 dark:text-white appearance-none cursor-pointer w-48"
-                                        value={selectedPaperType}
+                                        className="pl-9 pr-8 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500 transition-all outline-none text-slate-900 dark:text-white appearance-none cursor-pointer w-48"
+                                        aria-label="Paper type" value={selectedPaperType}
                                         onChange={(e) => setSelectedPaperType(e.target.value)}
                                     >
                                         {paperTypes.map(type => <option key={type} value={type}>{type}</option>)}
                                     </select>
-                                    <Edit3 className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-300 pointer-events-none" />
                                 </div>
 
                                 {/* Paper Number Input */}
@@ -504,8 +514,8 @@ const ManageResults = () => {
                                         type="number"
                                         min="1"
                                         placeholder="No."
-                                        className="pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500 transition-all outline-none text-slate-900 dark:text-white w-24"
-                                        value={selectedPaperNumber}
+                                        className="pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500 transition-all outline-none text-slate-900 dark:text-white w-24"
+                                        aria-label="Paper number" value={selectedPaperNumber}
                                         onChange={(e) => setSelectedPaperNumber(e.target.value === '' ? '' : Number(e.target.value))}
                                     />
                                 </div>
@@ -514,15 +524,15 @@ const ManageResults = () => {
                                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                                     <input
                                         type="date"
-                                        className="pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500 transition-all outline-none text-slate-900 dark:text-white w-40"
-                                        value={newDateForExam}
+                                        className="pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500 transition-all outline-none text-slate-900 dark:text-white w-40"
+                                        aria-label="Exam date" value={newDateForExam}
                                         onChange={(e) => setNewDateForExam(e.target.value)}
                                     />
                                 </div>
                                 <button
                                     onClick={handleCreateExam}
                                     disabled={creating}
-                                    className="px-5 py-2 bg-rose-600 text-white font-black rounded-xl text-xs hover:bg-rose-700 active:scale-95 transition-all shadow-md shadow-rose-200 dark:shadow-none flex items-center gap-2 whitespace-nowrap"
+                                    className="px-5 py-2 bg-blue-600 text-white font-black rounded-xl text-xs hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 dark:shadow-none flex items-center gap-2 whitespace-nowrap"
                                 >
                                     {creating ? (
                                         <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent"></div>
@@ -531,8 +541,7 @@ const ManageResults = () => {
                                     )}
                                     <span>Add {selectedPaperType.split(' ')[0]} Paper {selectedPaperNumber}</span>
                                 </button>
-                                <div className="h-8 w-[1px] bg-slate-200 dark:bg-slate-700 mx-1"></div>
-                                <span className="text-[10px] font-black text-rose-600 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 rounded-xl uppercase tracking-widest">
+                                <span className="text-[10px] font-black text-blue-600 bg-blue-50 dark:bg-blue-500/10 px-3 py-2 rounded-xl uppercase tracking-widest">
                                     {selectedExamIds.length} Selected
                                 </span>
                             </div>
@@ -710,7 +719,7 @@ const ManageResults = () => {
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                             <input
                                 type="text"
-                                placeholder="Search by name or index number..."
+                                aria-label="Search by name or index number" placeholder="Search by name or index number…"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="w-full pl-11 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-rose-500 transition-all font-bold"
@@ -719,13 +728,8 @@ const ManageResults = () => {
                     </div>
                 </div>
 
-                {/* TABLE */}
-                {loading ? (
-                    <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-12 border border-slate-100 dark:border-slate-800 shadow-sm dark:shadow-none flex flex-col items-center justify-center min-h-[400px]">
-                        <div className="animate-spin rounded-full h-12 w-12 border-4 border-rose-600 border-t-transparent mb-4"></div>
-                        <p className="text-slate-500 font-bold">Loading students...</p>
-                    </div>
-                ) : selectedExamIds.length === 0 ? (
+                {marksError && selectedExamIds.length > 0 && <LoadError message="Some exam marks could not be loaded." retry={() => setRetryMarks(n => n + 1)}/>}
+                {selectedExamIds.length === 0 ? (
                     <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-dashed border-slate-200 dark:border-slate-700 p-20 flex flex-col items-center text-center">
                         <div className="p-5 bg-slate-50 dark:bg-slate-800 rounded-full mb-6">
                             <Plus className="w-10 h-10 text-slate-300" />
@@ -879,7 +883,7 @@ const ManageResults = () => {
 
             {/* DELETE CONFIRMATION MODAL */}
             {showDeleteModal && examToDelete && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteModal(false)}>
+                <Modal label="Delete exam" onDismiss={() => { setShowDeleteModal(false); setExamToDelete(null) }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteModal(false)}>
                     <div className="bg-white dark:bg-slate-900 rounded-[2rem] w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-700 p-8" onClick={e => e.stopPropagation()}>
                         <div className="flex flex-col items-center text-center">
                             <div className="p-4 bg-red-50 dark:bg-red-500/10 rounded-full mb-5">
@@ -907,7 +911,7 @@ const ManageResults = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

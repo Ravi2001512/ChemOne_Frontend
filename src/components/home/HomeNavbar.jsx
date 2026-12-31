@@ -18,6 +18,20 @@ export default function HomeNavbar() {
   const [compact, setCompact] = useState(false)
   const toggle = useRef(null)
   const nav = useRef(null)
+  const links = useRef(null)
+
+  useEffect(() => {
+    const row = links.current
+    const selected = row.querySelector('[aria-current]')
+    function alignIndicator() {
+      row.style.setProperty('--link-x', selected.offsetLeft + 'px')
+      row.style.setProperty('--link-width', selected.offsetWidth + 'px')
+    }
+    alignIndicator()
+    const observer = new ResizeObserver(alignIndicator)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [active])
 
   useEffect(() => {
     const targets = sections.map(([id]) => document.getElementById(id))
@@ -73,7 +87,7 @@ export default function HomeNavbar() {
           aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
-        <div id="home-links" className="cb-links">
+        <div ref={links} id="home-links" className="cb-links">
           {sections.map(([id, label]) => (
             <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>
               {label}

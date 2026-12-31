@@ -46,7 +46,7 @@ const Qr = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-ink transition-colors duration-300">
+        <div className="lm-page min-h-screen bg-slate-50 dark:bg-ink transition-colors duration-300">
             <StudentNavbar />
             
             <main className="max-w-4xl mx-auto px-6 pt-28 pb-12 text-slate-900 dark:text-slate-100 flex flex-col items-center">
@@ -88,7 +88,7 @@ const Qr = () => {
                                 type="text"
                                 placeholder="Enter Index Number (e.g. ST-1002)"
                                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-indigo-500 dark:focus:border-acid focus:ring-1 focus:ring-indigo-500 dark:focus:ring-acid outline-none transition-all font-mono"
-                                value={indexNumber}
+                                aria-label="Index number" value={indexNumber}
                                 onChange={(e) => setIndexNumber(e.target.value)}
                                 required
                             />
@@ -105,7 +105,7 @@ const Qr = () => {
                     {/* QR Code Output Section */}
                     {qrCodeUrl && (
                         <div className="mt-8 pt-8 border-t border-slate-100 dark:border-white/5 flex flex-col items-center">
-                            <div className="p-4 bg-white rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
+                            <div className="p-4 bg-white rounded-2xl lm-qr border border-slate-200 dark:border-slate-800 shadow-inner">
                                 <img
                                     src={qrCodeUrl}
                                     alt={`QR Code for ${indexNumber}`}

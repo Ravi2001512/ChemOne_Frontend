@@ -49,22 +49,22 @@ export const schedules = [
   {
     year: '2029', type: 'Theory', status: 'Ongoing',
     venues: ['Jayamaga - Tangalle'],
-    day: 'Monday', time: '8:30 AM - 11:30 PM',
+    day: 'Monday', time: '8:30 AM - 12:00 PM',
   },
   {
     year: '2029', type: 'Theory', status: 'Ongoing',
     venues: ['New Samadhi - Middeniya'],
-    day: 'Monday', time: '1:00 PM - 4:00 PM',
+    day: 'Monday', time: '1:00 PM - 5:00 PM',
   },
   {
     year: '2029', type: 'Theory', status: 'Ongoing',
     venues: ['Sarasawi - Walasmulla'],
-    day: 'Sunday', time: '1:00 PM - 4:00 PM',
+    day: 'Sunday', time: '1:00 PM - 5:00 PM',
   },
   {
     year: '2028', type: 'Theory', status: 'Ongoing',
     venues: ['New Samadhi - Middeniya'],
-    day: 'Tuesday', time: '8:30 AM - 11.30 AM',
+    day: 'Tuesday', time: '8:30 AM - 12.00 PM',
   },
   {
     year: '2028', type: 'Theory', status: 'Ongoing',
@@ -73,7 +73,7 @@ export const schedules = [
   },
   {
     year: '2027', type: 'Paper', status: 'Ongoing',
-    venues: ['New Samadhi - Middeniya', 'Sarasawi - Walasmulla'],
+    venues: ['Jayamaga - Tangalle', 'Sarasawi - Walasmulla'],
     day: 'Thursday', time: '8:30 AM - 4:00 PM',
   },
   {
@@ -81,6 +81,12 @@ export const schedules = [
     venues: ['Jayamaga - Tangalle'],
     day: 'Friday', time: '7:30 AM - 5:00 PM',
   },
+  {
+    year: '2027', type: 'Speed Revision', status: 'Ongoing',
+    venues: ['Sarasawi - Walasmulla'],
+    day: 'Saturday', time: '7:00 AM - 12:00 PM',
+  },
+
 ]
 
 export const years = [...new Set(schedules.map(item => item.year))].sort()

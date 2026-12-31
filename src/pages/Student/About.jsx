@@ -1,3 +1,4 @@
+import { Modal } from "../../components/lms/Surface"
 import React, { useState } from 'react';
 import StudentNavbar from '../../components/StudentNavbar';
 import { 
@@ -73,11 +74,11 @@ const About = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-blue-50 via-slate-50 to-indigo-50 dark:from-slate-950 dark:via-black dark:to-slate-950 font-sans text-slate-800 dark:text-slate-100">
+        <div className="lm-page min-h-screen bg-gradient-to-b from-blue-50 via-slate-50 to-indigo-50 dark:from-slate-950 dark:via-black dark:to-slate-950 font-sans text-slate-800 dark:text-slate-100">
             <StudentNavbar />
 
             {/* Hero Section */}
-            <div className="relative overflow-hidden bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 pt-16 pb-24">
+            <div className="relative overflow-hidden bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 py-12">
                 <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-30 dark:opacity-20 pointer-events-none">
                     <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
                     <div className="absolute top-1/2 -left-24 w-72 h-72 rounded-full bg-purple-500/20 blur-3xl"></div>
@@ -104,9 +105,9 @@ const About = () => {
                             <div className="relative group shrink-0">
                                 <div className="absolute inset-0 bg-indigo-600 rounded-3xl blur-md opacity-25 group-hover:opacity-40 transition-opacity duration-300 dark:bg-indigo-400"></div>
                                 <img
-                                    src="/logo.png"
-                                    alt="Founder/Instructor"
-                                    className="relative w-44 h-44 object-cover rounded-3xl shadow-lg border-4 border-white dark:border-slate-800 group-hover:-translate-y-1 transition-transform duration-300"
+                                    src="/images/logo.webp"
+                                    alt="ChemBridge"
+                                    className="relative w-44 h-44 object-contain invert rounded-3xl shadow-lg border-4 border-white dark:border-slate-800 group-hover:-translate-y-1 transition-transform duration-300"
                                 />
                             </div>
                             <div className="flex-1 text-center sm:text-left">
@@ -124,7 +125,7 @@ const About = () => {
                     {/* Results Section (Right) */}
                     <div
                         className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-[2rem] p-8 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-800/80 transition-all hover:shadow-2xl overflow-hidden relative group cursor-pointer"
-                        onClick={() => setIsImageOpen(true)}
+                        role="button" tabIndex={0} onKeyDown={e => {if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setIsImageOpen(true) }}} onClick={() => setIsImageOpen(true)}
                     >
                         <div className="absolute top-0 right-0 p-8 opacity-10 dark:opacity-5 group-hover:scale-110 transition-transform duration-700">
                             <Award className="w-32 h-32" />
@@ -310,7 +311,7 @@ const About = () => {
 
             {/* Fullscreen Image Modal */}
             {isImageOpen && (
-                <div
+                <Modal label="Enlarged photograph" onDismiss={() => setIsImageOpen(false)}
                     className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-300"
                     onClick={() => setIsImageOpen(false)}
                 >
@@ -319,7 +320,7 @@ const About = () => {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button
-                            onClick={() => setIsImageOpen(false)}
+                            aria-label="Close image" onClick={() => setIsImageOpen(false)}
                             className="absolute -top-4 -right-4 sm:-top-6 sm:-right-6 bg-slate-800 text-white p-2 rounded-full hover:bg-rose-500 transition-colors z-50 shadow-lg border border-slate-600 hover:border-rose-500 group"
                         >
                             <X className="w-6 h-6 group-hover:scale-110 transition-transform" />
@@ -330,7 +331,7 @@ const About = () => {
                             className="w-auto h-auto max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
                         />
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

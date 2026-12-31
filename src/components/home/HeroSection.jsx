@@ -11,6 +11,60 @@ const reduced = '(prefers-reduced-motion: reduce)'
 const lightweight = '(max-width: 767px), (prefers-reduced-data: reduce)'
 const saveData = () => window.matchMedia(lightweight).matches || navigator.connection?.saveData === true
 
+function MolecularLayer({ playing }) {
+  const layer = useRef(null)
+
+  useEffect(() => {
+    if (!playing || navigator.maxTouchPoints || navigator.hardwareConcurrency <= 2 ||
+        navigator.deviceMemory <= 2) return
+
+    const element = layer.current
+    const desktop = window.matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)')
+    let frame
+    function reset() {
+      cancelAnimationFrame(frame)
+      element.style.removeProperty('translate')
+    }
+    function track({ clientX, clientY, pointerType }) {
+      if (pointerType !== 'mouse') return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const x = (clientX / window.innerWidth - 0.5) * 16
+        const y = (clientY / window.innerHeight - 0.5) * 10
+        element.style.translate = x + 'px ' + y + 'px'
+      })
+    }
+    function sync() {
+      reset()
+      if (desktop.matches) window.addEventListener('pointermove', track, { passive: true })
+      else window.removeEventListener('pointermove', track)
+    }
+    sync()
+    desktop.addEventListener('change', sync)
+    document.addEventListener('pointerleave', reset)
+    return () => {
+      desktop.removeEventListener('change', sync)
+      document.removeEventListener('pointerleave', reset)
+      window.removeEventListener('pointermove', track)
+      reset()
+    }
+  }, [playing])
+
+  return (
+    <div ref={layer} className="cb-molecules">
+      <svg className="cb-bonds" viewBox="0 0 320 280">
+        <g id="cb-compound" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <path d="M10 88 70 53l60 35v70l-60 35-60-35zM21 95v57m49 29 49-29m-49-87 49 29M130 88l60-35 60 35v70l-60 35-60-35m60-105V0m0 193v69m60-104 60 35M10 88l-40-23" />
+          {[[70,53],[130,88],[130,158],[190,53],[250,88],[250,158],[190,193],[190,262],[310,193]].map(([x,y]) =>
+            <circle key={x + '-' + y} cx={x} cy={y} r="5" fill="currentColor" />
+          )}
+        </g>
+      </svg>
+      <svg className="cb-trace" viewBox="0 0 320 280"><use href="#cb-compound" /></svg>
+    </div>
+  )
+}
+
 function ChemistryBackground({ visible }) {
   const video = useRef(null)
   const [still, setStill] = useState(() => window.matchMedia(reduced).matches)
@@ -59,12 +113,7 @@ function ChemistryBackground({ visible }) {
           <video ref={video} autoPlay={playing} muted playsInline loop preload="none"
             poster={poster} src="/bg.mp4" onError={() => setFailed(true)} />
         )}
-        <svg className="cb-bonds" viewBox="0 0 320 280" fill="none" stroke="currentColor" strokeWidth="1.4">
-          <path d="M10 88 70 53l60 35v70l-60 35-60-35zM21 95v57m49 29 49-29m-49-87 49 29M130 88l60-35 60 35v70l-60 35-60-35m60-105V0m0 193v69m60-104 60 35M10 88l-40-23" />
-          {[[70,53],[130,88],[130,158],[190,53],[250,88],[250,158],[190,193],[190,262],[310,193]].map(([x,y]) =>
-            <circle key={x + '-' + y} cx={x} cy={y} r="5" fill="currentColor" />
-          )}
-        </svg>
+        <MolecularLayer playing={playing && useVideo} />
       </div>
       {useVideo && (
         <button className="cb-pause cb-circle" aria-label={paused ? 'Play background video' : 'Pause background video'}
@@ -125,7 +174,7 @@ export function HeroSection() {
           <h1 id="hero-title">Master <span>Chemistry.</span><br />Shape Your Future.</h1>
           <p lang="si">රසායන විද්‍යාව අවබෝධයෙන් ඉගෙන ගන්න.</p>
           <p className="cb-description">
-            Build a strong understanding of chemistry through clear theory lessons, guided practice and exam-focused learning.
+            Build a strong understanding of chemistry through clear theory lessons, guided practice and <span>exam-focused</span> learning.
           </p>
           <div className="cb-actions">
             <a href="#classes" className="cb-btn cb-primary">View Classes <ArrowRight size={20} /></a>

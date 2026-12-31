@@ -1,3 +1,5 @@
+import { LoadError } from "../../components/lms/Surface"
+import { PdfIcon } from "../../components/lms/WorksheetDownload"
 import { useState, useRef, useEffect } from "react";
 import AdminNavbar from "../../components/AdminNavbar";
 import API from "../../services/api";
@@ -7,13 +9,14 @@ const DailyWorksheet = () => {
     const [dragging, setDragging] = useState(false);
     const [progress, setProgress] = useState(0);
     const [uploading, setUploading] = useState(false);
-    const [uploaded, setUploaded] = useState(false);
+    const [, setUploaded] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [notes, setNotes] = useState("");
     const [date, setDate] = useState(
         new Date().toISOString().split("T")[0]
     );
     const [batch, setBatch] = useState("All");
+    const [batchError, setBatchError] = useState(false);
     const [availableBatches, setAvailableBatches] = useState([]);
     const [error, setError] = useState("");
 
@@ -26,6 +29,7 @@ const DailyWorksheet = () => {
                 const uniqueBatches = [...new Set(res.data.map(s => s.batch).filter(Boolean).sort())];
                 setAvailableBatches(uniqueBatches);
             } catch (err) {
+                setBatchError(true);
                 console.error("Failed to fetch batches:", err);
             }
         };
@@ -136,7 +140,7 @@ const DailyWorksheet = () => {
     // ✅ SUCCESS SCREEN
     if (submitted) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-6">
+            <div className="lm-page min-h-screen bg-ink flex items-center justify-center p-6">
                 <div className="bg-white dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl p-12 text-center shadow-2xl max-w-md w-full border border-white/50">
                     <div className="w-24 h-24 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                         <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,7 +158,7 @@ const DailyWorksheet = () => {
                         onClick={clearFile}
                         className="px-8 py-3 bg-gradient-to-r from-slate-800 to-slate-900 text-white rounded-2xl font-medium hover:from-slate-900 hover:to-black transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                     >
-                        📄 Upload Another
+                        Upload another PDF
                     </button>
                 </div>
             </div>
@@ -162,10 +166,10 @@ const DailyWorksheet = () => {
     }
 
     return (
-        <div className="min-h-screen bg-blue-50 dark:bg-slate-950">
+        <div className="lm-page min-h-screen bg-blue-50 dark:bg-slate-950">
             <AdminNavbar />
 
-            <div className="min-h-screen bg-blue-50 dark:bg-slate-950 flex justify-center p-4 sm:p-6">
+            <div className="flex justify-center p-4 sm:p-6">
                 <div className="bg-white dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl sm:rounded-3xl w-full max-w-2xl shadow-2xl border border-white/50">
 
                     {/* HEADER */}
@@ -178,7 +182,7 @@ const DailyWorksheet = () => {
                             </div>
                             <div>
                                 <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-slate-800 bg-clip-text text-transparent dark:text-white">
-                                    Daily Worksheet
+                                    Upload daily worksheet
                                 </h1>
                                 <p className="text-sm text-slate-500 font-medium">
                                     {today}
@@ -201,9 +205,11 @@ const DailyWorksheet = () => {
                             </div>
                         )}
 
-                        {/* DROP ZONE */}
+                        {batchError && <LoadError message="Unable to load batch options." retry={() => window.location.reload()}/>}
                         {!file && (
                             <div
+                                role="button" tabIndex={0} aria-label="Browse files for a PDF"
+                                onKeyDown={e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); inputRef.current?.click() } }}
                                 onClick={() => inputRef.current?.click()}
                                 onDragOver={(e) => {
                                     e.preventDefault();
@@ -211,7 +217,7 @@ const DailyWorksheet = () => {
                                 }}
                                 onDragLeave={() => setDragging(false)}
                                 onDrop={handleDrop}
-                                className={`group relative border-2 border-dashed p-12 text-center rounded-3xl cursor-pointer transition-all duration-300 shadow-lg hover:shadow-2xl ${dragging
+                                className={`lm-drop group relative border-2 border-dashed p-12 text-center rounded-3xl cursor-pointer transition-all duration-300 shadow-lg hover:shadow-2xl ${dragging
                                     ? "border-blue-400 bg-blue-50/80 scale-[1.02]"
                                     : "border-slate-200 hover:border-slate-300 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-50 dark:bg-slate-950"
                                     }`}
@@ -224,7 +230,7 @@ const DailyWorksheet = () => {
                                     onChange={handleFileChange}
                                 />
                                 <div className="space-y-3">
-                                    <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-md">
+                                    <div className="w-20 h-20 mx-auto bg-blue-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-md">
                                         <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                         </svg>
@@ -234,8 +240,7 @@ const DailyWorksheet = () => {
                                             Drop your PDF here
                                         </p>
                                         <p className="text-sm text-slate-500">
-                                            or click to browse (Max 20MB)
-                                        </p>
+                                            PDF only · Up to 20 MB</p><span className="lms-button mt-3">Browse files</span>
                                     </div>
                                 </div>
                                 {dragging && (
@@ -250,21 +255,17 @@ const DailyWorksheet = () => {
 
                         {/* FILE CARD */}
                         {file && (
-                            <div className="border-2 border-slate-200 p-6 rounded-3xl bg-gradient-to-r from-slate-50 to-blue-50/50 shadow-xl hover:shadow-2xl transition-all duration-300">
+                            <div className="lm-selected-file">
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-pink-600 rounded-2xl flex items-center justify-center shadow-lg">
-                                            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                            </svg>
-                                        </div>
+                                        <PdfIcon/>
                                         <div>
-                                            <p className="font-bold text-lg text-gray-900 truncate max-w-[200px]">{file.name}</p>
+                                            <p className="lm-filename">{file.name}</p>
                                             <p className="text-sm text-slate-500">{formatSize(file.size)}</p>
                                         </div>
                                     </div>
                                     <button
-                                        onClick={clearFile}
+                                        aria-label="Remove selected PDF" onClick={clearFile}
                                         className="p-2 hover:bg-red-100 rounded-2xl text-red-500 hover:text-red-700 transition-all duration-200 hover:scale-105"
                                     >
                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -280,7 +281,7 @@ const DailyWorksheet = () => {
                                             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Uploading...</span>
                                             <span className="text-sm font-bold text-blue-600">{progress}%</span>
                                         </div>
-                                        <div className="w-full bg-slate-200 rounded-2xl h-3 overflow-hidden shadow-inner">
+                                        <div role="progressbar" aria-label="Worksheet upload" aria-valuenow={progress} className="w-full bg-slate-200 rounded-2xl h-3 overflow-hidden shadow-inner">
                                             <div
                                                 className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl shadow-lg transition-all duration-500 ease-out flex items-center justify-center"
                                                 style={{
@@ -301,8 +302,8 @@ const DailyWorksheet = () => {
 
                         {/* DATE */}
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Worksheet Date</label>
-                            <input
+                            <label htmlFor="ws-input" className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Worksheet Date</label>
+                            <input id="ws-input"
                                 type="date"
                                 value={date}
                                 onChange={(e) => setDate(e.target.value)}
@@ -312,8 +313,8 @@ const DailyWorksheet = () => {
 
                         {/* BATCH */}
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Select Batch</label>
-                            <select
+                            <label htmlFor="ws-select" className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Select Batch</label>
+                            <select id="ws-select"
                                 value={batch}
                                 onChange={(e) => setBatch(e.target.value)}
                                 className="w-full border-2 border-slate-200 p-4 rounded-2xl focus:border-blue-400 focus:ring-4 focus:ring-blue-100/50 transition-all duration-200 shadow-sm dark:shadow-none hover:shadow-md bg-white dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 appearance-none"
@@ -327,8 +328,8 @@ const DailyWorksheet = () => {
 
                         {/* NOTES */}
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Notes (optional)</label>
-                            <textarea
+                            <label htmlFor="ws-textarea" className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Notes (optional)</label>
+                            <textarea id="ws-textarea"
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Add any additional notes about this worksheet..."
@@ -343,7 +344,7 @@ const DailyWorksheet = () => {
                         <div className="flex gap-4 pt-4">
                             <button
                                 onClick={clearFile}
-                                className="flex-1 bg-gradient-to-r from-slate-100 to-slate-200 py-4 px-6 rounded-2xl font-semibold text-slate-700 dark:text-slate-600 hover:from-slate-200 hover:to-slate-300 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
+                                className="lms-button flex-1"
                                 disabled={uploading}
                             >
                                 Cancel
@@ -352,7 +353,7 @@ const DailyWorksheet = () => {
                             <button
                                 onClick={handleSubmit}
                                 disabled={!file || uploading}
-                                className="flex-1 bg-gradient-to-r from-slate-900 to-slate-800 py-4 px-6 rounded-2xl font-semibold text-white hover:from-slate-800 hover:to-slate-700 disabled:from-slate-400 disabled:to-slate-300 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:-translate-y-1 active:translate-y-0 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                className="lms-button lms-primary flex-1"
                             >
                                 {uploading ? (
                                     <>
