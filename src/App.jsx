@@ -37,6 +37,7 @@ const About = lazy(() => import("./pages/Student/About"));
 const Qr = lazy(() => import("./pages/Student/Qr"));
 const StudentLiveClass = lazy(() => import("./pages/Student/LiveClass"));
 const OnlinePayment = lazy(() => import("./pages/Student/OnlinePayement"));
+const GuestQrScanner = lazy(() => import("./pages/Student/GuestQrScanner"));
 
 const isLocalHost =
   typeof window !== "undefined" &&
@@ -133,15 +134,16 @@ function App() {
                 <Route path="/admin/payment-slips" element={<AdminRoute><ManagePaymentSlips /></AdminRoute>} />
 
                 <Route path="/student" element={<StudentDashboard />} />
-                <Route path="/student/live-classes" element={<StudentLiveClass />} />
-                <Route path="/student/online-payments" element={<StudentRoute><OnlinePayment /></StudentRoute>} />
-                <Route path="/student/spot-test" element={<ViewSpotTest />} />
-                <Route path="/student/spot-test/:id" element={<TakeSpotTest />} />
-                <Route path="/student/daily-worksheet" element={<Dailyworksheet />} />
-                <Route path="/student/results" element={<ViewPhysicalResults />} />
+                <Route path="/student/qr-scanner" element={<GuestQrScanner />} />
+                <Route path="/student/live-classes" element={<GuestRestrictRoute><StudentLiveClass /></GuestRestrictRoute>} />
+                <Route path="/student/online-payments" element={<StudentRoute><GuestRestrictRoute><OnlinePayment /></GuestRestrictRoute></StudentRoute>} />
+                <Route path="/student/spot-test" element={<GuestRestrictRoute><ViewSpotTest /></GuestRestrictRoute>} />
+                <Route path="/student/spot-test/:id" element={<GuestRestrictRoute><TakeSpotTest /></GuestRestrictRoute>} />
+                <Route path="/student/daily-worksheet" element={<GuestRestrictRoute><Dailyworksheet /></GuestRestrictRoute>} />
+                <Route path="/student/results" element={<GuestRestrictRoute><ViewPhysicalResults /></GuestRestrictRoute>} />
                 <Route path="/student/ai-chatbot" element={<GuestRestrictRoute><ChatBot /></GuestRestrictRoute>} />
-                <Route path="/student/about" element={<About />} />
-                <Route path="/student/qr" element={<StudentRoute><Qr /></StudentRoute>} />
+                <Route path="/student/about" element={<GuestRestrictRoute><About /></GuestRestrictRoute>} />
+                <Route path="/student/qr" element={<StudentRoute><GuestRestrictRoute><Qr /></GuestRestrictRoute></StudentRoute>} />
               </Route>
             </Routes>
           </Suspense>

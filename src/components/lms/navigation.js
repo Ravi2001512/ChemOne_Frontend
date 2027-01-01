@@ -6,15 +6,20 @@ import {
 // The same destinations drive the sidebar and dashboard shortcuts.
 const learning = {
   'Primary learning': [
-    ['Live classes', 'live-classes', Video, 'Join live lessons and revisit recordings.', true],
+    ['Live classes', 'live-classes', Video, 'Join live lessons and revisit recordings.'],
     ['Daily worksheets', 'daily-worksheet', Files, 'Open practice sheets and submit your work.'],
     ['Spot tests', 'spot-test', ClipboardList, 'Find assigned tests and timed assessments.'],
     ['Physical results', 'results', ChartNoAxesColumn, 'Review exam scores and leaderboards.'],
   ],
   'Additional tools': [
     ['AI tutor', 'ai-chatbot', Bot, 'Ask questions about chemistry.'],
-    ['Online payments', 'online-payments', CreditCard, 'Manage class fees and payment slips.', true],
+    ['Online payments', 'online-payments', CreditCard, 'Manage class fees and payment slips.'],
     ['My QR code', 'qr', QrCode, 'Generate your student code.'],
+  ],
+}
+const guestAccess = {
+  'Guest access': [
+    ['QR scanner', 'qr-scanner', ScanLine, 'Scan QR codes with your camera or upload an image.'],
   ],
 }
 const teaching = {
@@ -51,9 +56,10 @@ export function currentUser() {
 export function navigation(admin, guest) {
   const home = admin ? '/admin' : '/student'
   const link = ([title, slug, icon, description]) => ({ title, to: home + '/' + slug, icon, description })
-  const groups = Object.entries(admin ? teaching : learning).map(([title,items]) => ({
+  const source = admin ? teaching : guest ? guestAccess : learning
+  const groups = Object.entries(source).map(([title, items]) => ({
     title,
-    links: items.filter(item => admin || !guest || item[4]).map(link),
+    links: items.map(link),
   }))
   const settings = guest ? null : {title:'Account settings', to:'/settings', icon:Settings, description:'Manage your profile.'}
   if (admin && settings) groups.at(-1).links.push(settings)

@@ -69,7 +69,7 @@ export default function Dashboard({ admin = false }) {
   const worksheets = modules.find(m => m.to.endsWith('worksheet'))
   const tests = modules.find(m => m.to.endsWith('spot-test'))
   const showSummary = sessionStorage.getItem('token') && user.role === (admin ? 'instructor' : 'student')
-  if (!admin) groups.at(-1).links.push(structures)
+  if (!admin && !guest) groups.at(-1).links.push(structures)
   return <div>
     <WorkspaceNav admin={admin}/>
     <main className="lm-dashboard">
@@ -77,7 +77,7 @@ export default function Dashboard({ admin = false }) {
         <span className="lms-caption"><Atom size={18}/>ChemBridge · {admin ? 'Instructor' : guest ? 'Guest' : 'Student'}</span>
         <h1>{guest ? 'Welcome to ChemBridge' : 'Welcome back' + (user.name ? ', '+user.name.split(' ')[0] : '') + '!'}</h1>
         <p>{admin ? 'Manage your classes, assignments and assessments.' : guest
-          ? 'Explore classes, payment options and course information.' : 'Ready to continue your chemistry journey?'}</p>
+          ? 'Scan QR codes quickly using your device camera or an uploaded image.' : 'Ready to continue your chemistry journey?'}</p>
         {admin && <div>{shortcuts.slice(0,2).map(({to,title,icon:Icon},i) =>
           <Link className={'lms-button '+(!i ? 'lms-primary' : '')} key={to} to={to}>{createElement(Icon,{size:17})}{title}</Link>)}</div>}
       </header>
